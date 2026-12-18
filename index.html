@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="claude:search" content="Tableau de bord de préparation à un semi-marathon en moins de 2 h : plan de course sur 20 semaines, séances de salle, nutrition, macros, poids et jalons VMA, avec saisie et modification directes. Version application d’un suivi Excel.">
-    <title>RunFuel — Prépa Semi Sub-2h · Arthur</title>
+    <title>Hybrid — Prépa Semi Sub-2h · Arthur</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com/3.4.17"></script>
     <!-- Google Fonts: Inter & Plus Jakarta Sans -->
@@ -15,6 +15,9 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
     <!-- Lucide Icons -->
     <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+    <!-- Supabase client -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="./supabase-config.js"></script>
 
     <script>
         tailwind.config = {
@@ -145,8 +148,12 @@
             }
             #sidebar .nav-icon-wrap { display: flex; align-items: center; justify-content: center; }
             #sidebar .nav-label { display: block; font-size: 9px; line-height: 1; white-space: nowrap; }
-            #sidebar .nav-btn[data-tab="salle"] { overflow: visible; background: transparent !important; }
-            #sidebar .nav-btn[data-tab="salle"] .nav-icon-wrap {
+            #sidebar .nav-btn[data-tab="dashboard"] { order: 3; overflow: visible; background: transparent !important; }
+            #sidebar .nav-btn[data-tab="course"] { order: 1; }
+            #sidebar .nav-btn[data-tab="nutrition"] { order: 2; }
+            #sidebar .nav-btn[data-tab="salle"] { order: 4; }
+            #sidebar .nav-btn[data-tab="jalons"] { order: 5; }
+            #sidebar .nav-btn[data-tab="dashboard"] .nav-icon-wrap {
                 width: 48px;
                 height: 48px;
                 margin-top: -18px;
@@ -156,9 +163,9 @@
                 color: white;
                 box-shadow: 0 6px 18px rgba(47, 117, 255, .28);
             }
-            #sidebar .nav-btn[data-tab="salle"] .nav-label { margin-top: -1px; }
-            #sidebar .nav-btn.is-active:not([data-tab="salle"]) { background: #23293F; color: #fff; }
-            #sidebar .nav-btn[data-tab="salle"].is-active { color: #fff; }
+            #sidebar .nav-btn[data-tab="dashboard"] .nav-label { margin-top: -1px; }
+            #sidebar .nav-btn.is-active:not([data-tab="dashboard"]) { background: #23293F; color: #fff; }
+            #sidebar .nav-btn[data-tab="dashboard"].is-active { color: #fff; }
             #topbar {
                 height: auto;
                 min-height: 62px;
@@ -240,6 +247,17 @@
             #nutrition-table-body td:last-child { justify-self: end; }
             #course-table-body td:last-child::before,
             #nutrition-table-body td:last-child::before { content: none; }
+            #app-main.space-y-6 > :not([hidden]) ~ :not([hidden]) { margin-top: 16px; }
+            .view-panel h2 { font-size: 17px; line-height: 1.3; }
+            .view-panel h3 { font-size: 15px; line-height: 1.3; }
+            .view-panel .text-xs { font-size: 10px; line-height: 1.35; }
+            .view-panel .text-sm { font-size: 12px; line-height: 1.4; }
+            #view-course > div > div:first-child p,
+            #view-nutrition > div > div:first-child p { display: none; }
+            #view-jalons > div > div { padding: 14px; }
+            #view-jalons .space-y-4 { gap: 12px; }
+            #view-jalons input,
+            #view-jalons button { font-size: 12px; }
         }
 
         @media (min-width: 768px) and (max-width: 1023px) {
@@ -300,7 +318,7 @@
                 </button>
                 <div id="mobile-brand" class="hidden items-center gap-2 shrink-0 text-sm font-bold">
                     <span class="w-8 h-8 rounded-xl bg-accentBlue/15 flex items-center justify-center text-accentBlue"><i data-lucide="activity" class="w-5 h-5"></i></span>
-                    <span>RunFuel</span>
+                    <span>Hybrid</span>
                 </div>
                 <div id="search-wrapper" class="relative w-full min-w-0">
                     <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
@@ -742,6 +760,17 @@
                         <button onclick="resetData()" class="w-full py-2.5 rounded-xl border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 text-sm font-medium transition">
                             Réinitialiser toutes les données aux valeurs Excel
                         </button>
+                        <div class="bg-[#0F121D] p-3.5 rounded-xl border border-borderSubtle space-y-3">
+                            <div>
+                                <h3 class="font-semibold">Sauvegarde Supabase</h3>
+                                <p id="hybrid-cloud-status" role="status" aria-live="polite" class="text-xs text-slate-400 mt-1">Stockage local actif.</p>
+                            </div>
+                            <form id="hybrid-cloud-form" onsubmit="sendHybridMagicLink(event)" class="flex flex-col sm:flex-row gap-2">
+                                <input id="hybrid-cloud-email" type="email" autocomplete="email" placeholder="Ton adresse e-mail" required class="flex-1 min-w-0 bg-bgCard border border-borderSubtle rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-accentBlue">
+                                <button type="submit" class="px-3 py-2 rounded-xl bg-accentBlue text-xs font-medium text-white">Connexion</button>
+                            </form>
+                            <button id="hybrid-cloud-signout" type="button" onclick="signOutHybrid()" class="hidden text-xs text-slate-400 hover:text-white">Déconnexion</button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -1382,7 +1411,7 @@ function buildState(base,importExcelNutrition=false){
  const sv=localStorage.getItem(K5);
  if(sv){
   try{state=JSON.parse(sv)}
-  catch(error){console.error('Les données RunFuel sauvegardées sont illisibles.',error);showToast('Les données sauvegardées sont illisibles ; restauration des valeurs Excel.');state=buildState(state,!legacyStateFound)}
+  catch(error){console.error('Les données Hybrid sauvegardées sont illisibles.',error);showToast('Les données sauvegardées sont illisibles ; restauration des valeurs Excel.');state=buildState(state,!legacyStateFound)}
  }else state=buildState(state,!legacyStateFound);
  const simulated=state.simulatedDate;
  TODAY=simulated&&/^\d{4}-\d{2}-\d{2}$/.test(simulated)&&iso2(Dt(simulated))===simulated?simulated:iso2(new Date());
@@ -1576,6 +1605,156 @@ function setSimulatedDate(value){
  commit(state.simulatedDate?'Date simulée mise à jour.':'Date réelle rétablie.');
 }
 function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable();renderNutritionTable();renderSalle();renderJalons();updateMacroBars();renderToday();if(window.lucide)lucide.createIcons()}
+</script>
+
+<script>
+(() => {
+    const config = window.HYBRID_SUPABASE_CONFIG || {};
+    const status = document.getElementById('hybrid-cloud-status');
+    const form = document.getElementById('hybrid-cloud-form');
+    const signOutButton = document.getElementById('hybrid-cloud-signout');
+    const localSaveState = window.saveState;
+    let client = null;
+    let signedInUserId = null;
+    let syncTimer = null;
+    let syncing = false;
+    let cloudReady = false;
+    let cloudSaveQueued = false;
+
+    function setStatus(message, isError = false) {
+        status.textContent = message;
+        status.classList.toggle('text-rose-300', isError);
+        status.classList.toggle('text-slate-400', !isError);
+    }
+
+    async function saveCloudState() {
+        if (!client || !signedInUserId || !cloudReady) return;
+        if (syncing) {
+            cloudSaveQueued = true;
+            return;
+        }
+        syncing = true;
+        try {
+            const { error } = await client.from('user_app_state').upsert({
+                user_id: signedInUserId,
+                payload: state
+            }, { onConflict: 'user_id' });
+            if (error) throw error;
+            setStatus('Synchronisé · sauvegarde locale conservée.');
+        } catch (error) {
+            console.error('Échec de la sauvegarde Supabase.', error);
+            setStatus('Synchronisation impossible. Tes données locales sont conservées.', true);
+        } finally {
+            syncing = false;
+            if (cloudSaveQueued) {
+                cloudSaveQueued = false;
+                scheduleCloudSave();
+            }
+        }
+    }
+
+    function scheduleCloudSave() {
+        if (!client || !signedInUserId || !cloudReady) return;
+        clearTimeout(syncTimer);
+        syncTimer = setTimeout(saveCloudState, 700);
+    }
+
+    if (typeof localSaveState === 'function') {
+        window.saveState = function () {
+            localSaveState();
+            scheduleCloudSave();
+        };
+    }
+
+    async function loadCloudState(user) {
+        if (signedInUserId === user.id) return;
+        signedInUserId = user.id;
+        form.classList.add('hidden');
+        signOutButton.classList.remove('hidden');
+        setStatus('Chargement de ta sauvegarde…');
+        try {
+            const { data, error } = await client.from('user_app_state')
+                .select('payload')
+                .eq('user_id', user.id)
+                .maybeSingle();
+            if (error) throw error;
+            if (data && data.payload) {
+                localSaveState();
+                localStorage.setItem(`hybrid_local_backup_${user.id}`, JSON.stringify(state));
+                state = data.payload;
+                localSaveState();
+                refreshAll();
+                cloudReady = true;
+                setStatus('Données chargées · copie locale sauvegardée sur cet appareil.');
+            } else {
+                cloudReady = true;
+                setStatus('Import des données locales vers Supabase…');
+                await saveCloudState();
+            }
+        } catch (error) {
+            cloudReady = false;
+            console.error('Impossible de charger la sauvegarde Supabase.', error);
+            setStatus('Connexion établie, mais chargement impossible. Données locales conservées.', true);
+        }
+    }
+
+    function handleSession(session) {
+        if (session && session.user) {
+            void loadCloudState(session.user);
+        } else {
+            signedInUserId = null;
+            cloudReady = false;
+            form.classList.remove('hidden');
+            signOutButton.classList.add('hidden');
+            setStatus('Stockage local actif.');
+        }
+    }
+
+    window.sendHybridMagicLink = async function (event) {
+        event.preventDefault();
+        if (!client) {
+            setStatus('Configure d’abord l’URL et la clé publique Supabase.', true);
+            return;
+        }
+        const email = document.getElementById('hybrid-cloud-email').value.trim();
+        setStatus('Envoi du lien de connexion…');
+        try {
+            const { error } = await client.auth.signInWithOtp({
+                email,
+                options: { emailRedirectTo: window.location.href }
+            });
+            if (error) throw error;
+            setStatus('Lien envoyé. Consulte ta boîte e-mail.');
+        } catch (error) {
+            console.error('Échec de la demande de connexion Supabase.', error);
+            setStatus('Envoi impossible. Vérifie l’adresse et la configuration Supabase.', true);
+        }
+    };
+
+    window.signOutHybrid = async function () {
+        if (!client) return;
+        try {
+            const { error } = await client.auth.signOut();
+            if (error) throw error;
+        } catch (error) {
+            console.error('Échec de la déconnexion Supabase.', error);
+            setStatus('Déconnexion impossible.', true);
+        }
+    };
+
+    if (!config.url || !config.anonKey) {
+        setStatus('Supabase non configuré · stockage local actif.');
+        return;
+    }
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+        setStatus('Client Supabase indisponible. Recharge la page.', true);
+        return;
+    }
+    client = window.supabase.createClient(config.url, config.anonKey);
+    client.auth.onAuthStateChange((_event, session) => {
+        setTimeout(() => handleSession(session), 0);
+    });
+})();
 </script>
 
 </body>
