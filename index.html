@@ -268,6 +268,19 @@
     </style>
 </head>
 <body class="bg-bgMain text-slate-100 min-h-screen flex">
+    <div id="hybrid-code-gate" class="fixed inset-0 z-[100] bg-bgMain flex items-center justify-center p-4">
+        <section class="w-full max-w-sm bg-bgCard border border-borderSubtle rounded-2xl p-6 shadow-2xl">
+            <h1 class="text-2xl font-bold font-display">Connexion Hybrid</h1>
+            <p class="text-sm text-slate-400 mt-2">Entre ton code personnel à 4 chiffres pour retrouver tes données.</p>
+            <form id="hybrid-code-form" onsubmit="signInHybridCode(event)" class="mt-5 space-y-3">
+                <label for="hybrid-code-input" class="block text-sm text-slate-300">Code personnel</label>
+                <input id="hybrid-code-input" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" placeholder="••••" required class="w-full bg-bgMain border border-borderSubtle rounded-xl px-4 py-3 text-center text-xl tracking-[0.5em] focus:outline-none focus:border-accentBlue">
+                <button type="submit" class="w-full px-4 py-3 rounded-xl bg-accentBlue text-sm font-semibold text-white">Connexion</button>
+            </form>
+            <button type="button" onclick="createHybridCodeAccount()" class="w-full mt-2 px-4 py-3 rounded-xl border border-borderSubtle text-sm font-medium text-slate-200 hover:text-white">Créer un compte avec ce code</button>
+            <p id="hybrid-code-status" role="status" aria-live="polite" class="text-xs text-slate-400 mt-3">Choisis un code unique et différent de tes codes importants. Si tu l’oublies, il n’y a pas de récupération.</p>
+        </section>
+    </div>
 
     <!-- Sidebar gauche fixe -->
     <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-20 bg-bgSide border-r border-borderSubtle flex flex-col items-center py-6 justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0">
@@ -762,13 +775,9 @@
                         </button>
                         <div class="bg-[#0F121D] p-3.5 rounded-xl border border-borderSubtle space-y-3">
                             <div>
-                                <h3 class="font-semibold">Sauvegarde Supabase</h3>
+                                <h3 class="font-semibold">Compte et sauvegarde</h3>
                                 <p id="hybrid-cloud-status" role="status" aria-live="polite" class="text-xs text-slate-400 mt-1">Stockage local actif.</p>
                             </div>
-                            <form id="hybrid-cloud-form" onsubmit="sendHybridMagicLink(event)" class="flex flex-col sm:flex-row gap-2">
-                                <input id="hybrid-cloud-email" type="email" autocomplete="email" placeholder="Ton adresse e-mail" required class="flex-1 min-w-0 bg-bgCard border border-borderSubtle rounded-xl px-3 py-2 text-sm focus:outline-none focus:border-accentBlue">
-                                <button type="submit" class="px-3 py-2 rounded-xl bg-accentBlue text-xs font-medium text-white">Connexion</button>
-                            </form>
                             <button id="hybrid-cloud-signout" type="button" onclick="signOutHybrid()" class="hidden text-xs text-slate-400 hover:text-white">Déconnexion</button>
                         </div>
                     </div>
@@ -1611,7 +1620,8 @@ function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable
 (() => {
     const config = window.HYBRID_SUPABASE_CONFIG || {};
     const status = document.getElementById('hybrid-cloud-status');
-    const form = document.getElementById('hybrid-cloud-form');
+    const gate = document.getElementById('hybrid-code-gate');
+    const gateStatus = document.getElementById('hybrid-code-status');
     const signOutButton = document.getElementById('hybrid-cloud-signout');
     const localSaveState = window.saveState;
     let client = null;
@@ -1620,12 +1630,27 @@ function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable
     let syncing = false;
     let cloudReady = false;
     let cloudSaveQueued = false;
+    let signingOut = false;
 
     function setStatus(message, isError = false) {
         status.textContent = message;
         status.classList.toggle('text-rose-300', isError);
         status.classList.toggle('text-slate-400', !isError);
+        gateStatus.textContent = message;
+        gateStatus.classList.toggle('text-rose-300', isError);
+        gateStatus.classList.toggle('text-slate-400', !isError);
     }
+
+    function setGateVisible(visible) {
+        gate.classList.toggle('hidden', !visible);
+        for (const element of document.body.children) {
+            if (element === gate) continue;
+            element.toggleAttribute('inert', visible);
+            if (visible) element.setAttribute('aria-hidden', 'true');
+            else element.removeAttribute('aria-hidden');
+        }
+    }
+    setGateVisible(true);
 
     async function saveCloudState() {
         if (!client || !signedInUserId || !cloudReady) return;
@@ -1641,9 +1666,11 @@ function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable
             }, { onConflict: 'user_id' });
             if (error) throw error;
             setStatus('Synchronisé · sauvegarde locale conservée.');
+            return true;
         } catch (error) {
             console.error('Échec de la sauvegarde Supabase.', error);
             setStatus('Synchronisation impossible. Tes données locales sont conservées.', true);
+            return false;
         } finally {
             syncing = false;
             if (cloudSaveQueued) {
@@ -1689,12 +1716,15 @@ function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable
             } else {
                 cloudReady = true;
                 setStatus('Import des données locales vers Supabase…');
-                await saveCloudState();
+                if (!await saveCloudState()) throw new Error('La première sauvegarde cloud a échoué.');
             }
+            signOutButton.classList.remove('hidden');
+            setGateVisible(false);
         } catch (error) {
             cloudReady = false;
             console.error('Impossible de charger la sauvegarde Supabase.', error);
             setStatus('Connexion établie, mais chargement impossible. Données locales conservées.', true);
+            setGateVisible(true);
         }
     }
 
@@ -1702,48 +1732,100 @@ function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable
         if (session && session.user) {
             void loadCloudState(session.user);
         } else {
+            const hadSession = Boolean(signedInUserId);
             signedInUserId = null;
             cloudReady = false;
-            form.classList.remove('hidden');
             signOutButton.classList.add('hidden');
-            setStatus('Stockage local actif.');
+            setGateVisible(true);
+            setStatus('Entre ton code personnel pour accéder à tes données.');
+            if (hadSession && !signingOut) {
+                localStorage.removeItem('arthur_sub2h_v5');
+                window.location.reload();
+            }
         }
     }
 
-    window.sendHybridMagicLink = async function (event) {
+    function credentialsForCode(code) {
+        return {
+            email: `pin-${code}@hybrid.test`,
+            password: `Hybrid-${code}-PIN`
+        };
+    }
+
+    function readCode() {
+        const code = document.getElementById('hybrid-code-input').value.trim();
+        if (!/^\d{4}$/.test(code)) throw new Error('Le code doit contenir exactement 4 chiffres.');
+        return code;
+    }
+
+    window.signInHybridCode = async function (event) {
         event.preventDefault();
         if (!client) {
-            setStatus('Configure d’abord l’URL et la clé publique Supabase.', true);
+            setStatus('La connexion est indisponible. Recharge la page.', true);
             return;
         }
-        const email = document.getElementById('hybrid-cloud-email').value.trim();
-        setStatus('Envoi du lien de connexion…');
+        let credentials;
         try {
-            const { error } = await client.auth.signInWithOtp({
-                email,
-                options: { emailRedirectTo: window.location.href }
-            });
-            if (error) throw error;
-            setStatus('Lien envoyé. Consulte ta boîte e-mail.');
+            credentials = credentialsForCode(readCode());
         } catch (error) {
-            console.error('Échec de la demande de connexion Supabase.', error);
-            setStatus('Envoi impossible. Vérifie l’adresse et la configuration Supabase.', true);
+            setStatus(error.message, true);
+            return;
+        }
+        setStatus('Connexion…');
+        try {
+            const { error } = await client.auth.signInWithPassword(credentials);
+            if (error) throw error;
+            setStatus('Code accepté. Chargement de tes données…');
+        } catch (error) {
+            console.error('Échec de la connexion par code.', error);
+            setStatus('Code incorrect. Vérifie les 4 chiffres ou crée un compte.', true);
+        }
+    };
+
+    window.createHybridCodeAccount = async function () {
+        if (!client) {
+            setStatus('La connexion est indisponible. Recharge la page.', true);
+            return;
+        }
+        let credentials;
+        try {
+            credentials = credentialsForCode(readCode());
+        } catch (error) {
+            setStatus(error.message, true);
+            return;
+        }
+        setStatus('Création du compte…');
+        try {
+            const { data, error } = await client.auth.signUp(credentials);
+            if (error) throw error;
+            if (!data.session) {
+                setStatus('La confirmation e-mail doit être désactivée dans Supabase. Réessaie après la configuration.', true);
+                return;
+            }
+            setStatus('Compte créé. Import de tes données…');
+        } catch (error) {
+            console.error('Échec de la création du compte par code.', error);
+            setStatus('Impossible de créer ce compte. Le code est peut-être déjà utilisé.', true);
         }
     };
 
     window.signOutHybrid = async function () {
         if (!client) return;
         try {
+            signingOut = true;
             const { error } = await client.auth.signOut();
             if (error) throw error;
+            localStorage.removeItem('arthur_sub2h_v5');
+            window.location.reload();
         } catch (error) {
+            signingOut = false;
             console.error('Échec de la déconnexion Supabase.', error);
             setStatus('Déconnexion impossible.', true);
         }
     };
 
     if (!config.url || !config.anonKey) {
-        setStatus('Supabase non configuré · stockage local actif.');
+        setStatus('Supabase n’est pas configuré. La connexion par code est indisponible.', true);
         return;
     }
     if (!window.supabase || typeof window.supabase.createClient !== 'function') {
