@@ -1696,7 +1696,6 @@ function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable
     async function loadCloudState(user) {
         if (signedInUserId === user.id) return;
         signedInUserId = user.id;
-        form.classList.add('hidden');
         signOutButton.classList.remove('hidden');
         setStatus('Chargement de ta sauvegarde…');
         try {
