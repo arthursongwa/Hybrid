@@ -1,0 +1,1582 @@
+<!DOCTYPE html>
+<html lang="fr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="claude:search" content="Tableau de bord de préparation à un semi-marathon en moins de 2 h : plan de course sur 20 semaines, séances de salle, nutrition, macros, poids et jalons VMA, avec saisie et modification directes. Version application d’un suivi Excel.">
+    <title>RunFuel — Prépa Semi Sub-2h · Arthur</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+    <!-- Google Fonts: Inter & Plus Jakarta Sans -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.468.0/dist/umd/lucide.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        bgMain: '#0F121D',
+                        bgSide: '#131726',
+                        bgCard: '#181C2E',
+                        borderSubtle: '#23293F',
+                        accentBlue: '#2F75FF',
+                        accentPurple: '#7B61FF',
+                        accentCyan: '#00D2FF',
+                        accentGreen: '#27C582',
+                        barMuted: '#3B4261',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        :root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);box-sizing:border-box}
+        body {
+            background-color: #0F121D;
+            color: #F8FAFC;
+            font-family: 'Inter', sans-serif;
+            overflow-x: hidden;
+        }
+        h1, h2, h3, .font-display {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+        }
+
+        /* Scrollbar discrète */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: #0F121D; }
+        ::-webkit-scrollbar-thumb { background: #23293F; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #3B4261; }
+
+        /* Animation douce pour les anneaux SVG */
+        .radial-ring {
+            transition: stroke-dashoffset 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform: rotate(-90deg);
+            transform-origin: 50% 50%;
+        }
+
+        /* Fond organique carte profil dégradé Bleu -> Cyan */
+        .profile-card-bg {
+            background: linear-gradient(145deg, #2F75FF 0%, #1652E5 55%, #00B8D9 100%);
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* Barres segmentées */
+        .seg-bar-container {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+        }
+        .seg-bar {
+            height: 8px;
+            flex: 1;
+            border-radius: 4px;
+            background-color: #23293F;
+            transition: background-color 0.3s ease;
+        }
+
+        /* Transition de vues */
+        .view-panel {
+            animation: fadeIn 0.25s ease-out;
+        }
+        #sidebar .nav-label { display: none; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        @media (max-width: 767px) {
+            #sidebar {
+                top: auto;
+                right: 0;
+                bottom: 0;
+                left: 0;
+                z-index: 50;
+                width: 100%;
+                height: calc(72px + env(safe-area-inset-bottom, 0px));
+                padding: 4px 8px calc(4px + env(safe-area-inset-bottom, 0px));
+                border-top: 1px solid #23293F;
+                border-right: 0;
+                transform: translateX(0);
+                box-sizing: border-box;
+                background: rgba(19, 23, 38, .96);
+                backdrop-filter: blur(14px);
+            }
+            #sidebar > div:first-child { display: contents; }
+            #sidebar > div:first-child > button,
+            #sidebar > button:last-child,
+            #sidebar-overlay { display: none !important; }
+            #sidebar nav {
+                width: 100%;
+                height: 100%;
+                padding: 0;
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                justify-content: space-around;
+                gap: 0;
+            }
+            #sidebar .nav-btn {
+                width: auto;
+                height: 58px;
+                min-width: 0;
+                flex: 1;
+                padding: 4px 0;
+                display: flex;
+                flex-direction: column;
+                align-items: center;
+                justify-content: center;
+                gap: 3px;
+                border-radius: 12px;
+                background: transparent;
+                color: #94A3B8;
+            }
+            #sidebar .nav-icon-wrap { display: flex; align-items: center; justify-content: center; }
+            #sidebar .nav-label { display: block; font-size: 9px; line-height: 1; white-space: nowrap; }
+            #sidebar .nav-btn[data-tab="salle"] { overflow: visible; background: transparent !important; }
+            #sidebar .nav-btn[data-tab="salle"] .nav-icon-wrap {
+                width: 48px;
+                height: 48px;
+                margin-top: -18px;
+                border: 4px solid #0F121D;
+                border-radius: 9999px;
+                background: linear-gradient(135deg, #2F75FF, #7B61FF);
+                color: white;
+                box-shadow: 0 6px 18px rgba(47, 117, 255, .28);
+            }
+            #sidebar .nav-btn[data-tab="salle"] .nav-label { margin-top: -1px; }
+            #sidebar .nav-btn.is-active:not([data-tab="salle"]) { background: #23293F; color: #fff; }
+            #sidebar .nav-btn[data-tab="salle"].is-active { color: #fff; }
+            #topbar {
+                height: auto;
+                min-height: 62px;
+                padding: 8px 12px;
+                gap: 8px;
+            }
+            #topbar > div:first-child { gap: 8px; min-width: 0; }
+            #mobile-brand { display: flex; }
+            #tablet-menu { display: none; }
+            #search-input { min-width: 0; padding: 9px 10px 9px 34px; font-size: 12px; }
+            #search-wrapper > i { left: 11px; }
+            #topbar > div:last-child { gap: 6px; }
+            #topbar .profile-shortcut { display: none; }
+            #app-main { padding: 12px 12px calc(100px + env(safe-area-inset-bottom, 0px)); }
+            #page-context { gap: 0; margin-bottom: -8px; }
+            #page-context h1 { font-size: 17px; line-height: 1.35; }
+            #page-context #page-subtitle,
+            #quick-view-tabs { display: none; }
+            #dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            #dashboard-kpis > div { min-width: 0; padding: 14px; border-radius: 18px; }
+            #dashboard-kpis h2 { font-size: 20px; line-height: 1.2; overflow-wrap: anywhere; }
+            #dashboard-kpis > div > div:first-child > div:first-child { min-width: 0; }
+            #dashboard-kpis > div > div:first-child > div:first-child p { font-size: 11px; }
+            #dashboard-kpis > div > div:last-child { margin-top: 10px; align-items: flex-start; flex-wrap: wrap; line-height: 1.35; }
+            #dashboard-kpis > div > div:first-child > div:last-child { width: 34px; height: 34px; flex: 0 0 34px; }
+            #dashboard-kpis > div > div:first-child > div:last-child i { width: 17px; height: 17px; }
+            #today-card { padding: 16px; }
+            #view-dashboard > section { gap: 12px; }
+            #dashboard-overview { display: flex; flex-direction: column; }
+            #dashboard-profile { order: 0; }
+            #dashboard-chart { order: 1; }
+            #view-dashboard .profile-card-bg {
+                min-height: 0;
+                display: grid;
+                grid-template-columns: minmax(0, 1fr) 118px;
+                grid-template-areas: "title ring" "stats stats";
+                gap: 10px;
+                padding: 16px;
+                text-align: left;
+            }
+            #view-dashboard .profile-card-bg > div:nth-of-type(1) { grid-area: title; text-align: left; align-self: end; }
+            #view-dashboard .profile-card-bg > div:nth-of-type(2) { grid-area: ring; width: 118px; height: 118px; margin: 0; }
+            #view-dashboard .profile-card-bg > div:nth-of-type(2) svg { width: 118px; height: 118px; }
+            #view-dashboard .profile-card-bg > div:nth-of-type(2) > div { width: 68px; height: 68px; border-width: 3px; }
+            #view-dashboard .profile-card-bg > div:nth-of-type(2) > div span:first-child { font-size: 16px; }
+            #view-dashboard .profile-card-bg > div:nth-of-type(3) { grid-area: stats; margin-top: 0; padding: 10px; }
+            #view-dashboard .bg-bgCard.border.rounded-2xl { padding: 16px; }
+            #dashboard-chart > div:last-child { min-height: 220px; height: 220px; flex: none; }
+            #line-chart-wrap { min-height: 210px; height: 210px; flex: none; }
+            #macro-chart-wrap { width: 144px; height: 144px; }
+            #view-dashboard #macroChart { max-width: 144px; max-height: 144px; margin: auto; }
+            #view-salle > .grid:first-child { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            #view-salle > .grid:first-child > div { padding: 12px; min-width: 0; }
+            #view-salle > .grid:first-child > div:last-child { grid-column: 1 / -1; }
+            #view-salle > .bg-bgCard.border.rounded-2xl { padding: 16px; }
+            #salle-exercises-list .sticky { bottom: calc(78px + env(safe-area-inset-bottom, 0px)); }
+            #view-course .overflow-x-auto,
+            #view-nutrition .overflow-x-auto { overflow: visible; }
+            #view-course table,
+            #view-nutrition table { display: block; width: 100%; }
+            #view-course thead,
+            #view-nutrition thead { display: none; }
+            #course-table-body,
+            #nutrition-table-body { display: grid; gap: 10px; }
+            #course-table-body tr:not(.course-week-divider),
+            #nutrition-table-body tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 12px; padding: 12px; border: 1px solid #23293F; border-radius: 16px; background: #181C2E; }
+            #course-table-body tr.course-week-divider { display: none; }
+            #course-table-body td,
+            #nutrition-table-body td { display: block; min-width: 0; padding: 4px 0 !important; white-space: normal !important; overflow-wrap: anywhere; }
+            #course-table-body td::before,
+            #nutrition-table-body td::before { content: attr(data-label); display: block; margin-bottom: 3px; color: #94A3B8; font-size: 9px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+            #course-table-body td:nth-child(3),
+            #course-table-body td:nth-child(7),
+            #course-table-body td:last-child,
+            #nutrition-table-body td:nth-child(5),
+            #nutrition-table-body td:nth-child(8),
+            #nutrition-table-body td:last-child { grid-column: 1 / -1; }
+            #course-table-body td:last-child,
+            #nutrition-table-body td:last-child { justify-self: end; }
+            #course-table-body td:last-child::before,
+            #nutrition-table-body td:last-child::before { content: none; }
+        }
+
+        @media (min-width: 768px) and (max-width: 1023px) {
+            #mobile-brand { display: none; }
+            #tablet-menu { display: flex; }
+            #sidebar { z-index: 40; }
+        }
+    </style>
+</head>
+<body class="bg-bgMain text-slate-100 min-h-screen flex">
+
+    <!-- Sidebar gauche fixe -->
+    <aside id="sidebar" class="fixed lg:sticky top-0 left-0 z-40 h-screen w-20 bg-bgSide border-r border-borderSubtle flex flex-col items-center py-6 justify-between transition-transform duration-300 -translate-x-full lg:translate-x-0">
+        <div class="flex flex-col items-center gap-8 w-full">
+            <!-- Logo -->
+            <button onclick="switchTab('dashboard')" title="Accueil" class="w-11 h-11 rounded-xl bg-accentBlue/15 flex items-center justify-center text-accentBlue hover:bg-accentBlue/25 transition">
+                <svg class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor">
+                    <path d="M12 2L4 5.5v6.2c0 4.9 3.4 9.5 8 10.8 4.6-1.3 8-5.9 8-10.8V5.5L12 2zm1.1 14.5l-2.6-4.5h2.3l-1.9-5 3.6 5.2h-2.4l1 4.3z"/>
+                </svg>
+            </button>
+
+            <!-- Navigation -->
+            <nav class="flex flex-col items-center gap-3 w-full px-3" aria-label="Navigation principale">
+                <button onclick="switchTab('dashboard')" data-tab="dashboard" title="Tableau de bord" class="nav-btn is-active w-12 h-12 rounded-xl flex items-center justify-center bg-[#23293F] text-white transition-all">
+                    <span class="nav-icon-wrap"><i data-lucide="layout-grid" class="w-5 h-5"></i></span><span class="nav-label">Accueil</span>
+                </button>
+                <button onclick="switchTab('course')" data-tab="course" title="Course & Plan" class="nav-btn w-12 h-12 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#23293F]/60 transition-all">
+                    <span class="nav-icon-wrap"><i data-lucide="footprints" class="w-5 h-5"></i></span><span class="nav-label">Course</span>
+                </button>
+                <button onclick="switchTab('nutrition')" data-tab="nutrition" title="Nutrition & Poids" class="nav-btn w-12 h-12 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#23293F]/60 transition-all">
+                    <span class="nav-icon-wrap"><i data-lucide="utensils" class="w-5 h-5"></i></span><span class="nav-label">Nutrition</span>
+                </button>
+                <button onclick="switchTab('salle')" data-tab="salle" title="Salle / Renfo" class="nav-btn w-12 h-12 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#23293F]/60 transition-all">
+                    <span class="nav-icon-wrap"><i data-lucide="dumbbell" class="w-5 h-5"></i></span><span class="nav-label">Salle</span>
+                </button>
+                <button onclick="switchTab('jalons')" data-tab="jalons" title="Jalons & Réglages" class="nav-btn w-12 h-12 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#23293F]/60 transition-all">
+                    <span class="nav-icon-wrap"><i data-lucide="flag" class="w-5 h-5"></i></span><span class="nav-label">Jalons</span>
+                </button>
+            </nav>
+        </div>
+
+        <button onclick="switchTab('jalons')" title="Réglages VMA & Profil" class="w-12 h-12 rounded-xl flex items-center justify-center text-slate-400 hover:text-white hover:bg-[#23293F]/60 transition-all">
+            <i data-lucide="settings" class="w-5 h-5"></i>
+        </button>
+    </aside>
+
+    <!-- Overlay mobile -->
+    <div id="sidebar-overlay" onclick="toggleSidebar()" class="fixed inset-0 bg-black/50 z-30 hidden lg:hidden"></div>
+
+    <!-- Contenu principal -->
+    <div class="flex-1 flex flex-col min-w-0">
+
+        <!-- Barre supérieure -->
+        <header id="topbar" class="h-20 bg-bgSide/90 backdrop-blur-md border-b border-borderSubtle sticky top-0 z-20 px-4 sm:px-8 flex items-center justify-between gap-4">
+            <div class="flex items-center gap-3 flex-1 max-w-md">
+                <button id="tablet-menu" onclick="toggleSidebar()" class="hidden p-2 rounded-xl bg-bgCard border border-borderSubtle text-slate-300">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div id="mobile-brand" class="hidden items-center gap-2 shrink-0 text-sm font-bold">
+                    <span class="w-8 h-8 rounded-xl bg-accentBlue/15 flex items-center justify-center text-accentBlue"><i data-lucide="activity" class="w-5 h-5"></i></span>
+                    <span>RunFuel</span>
+                </div>
+                <div id="search-wrapper" class="relative w-full min-w-0">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
+                    <input id="search-input" type="text" placeholder="Rechercher une séance, un repas, un exo..." oninput="handleSearch(this.value)" class="w-full bg-[#1C2135] border border-borderSubtle rounded-xl pl-10 pr-4 py-2.5 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:border-accentBlue transition">
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2 sm:gap-4">
+                <!-- Bouton Reset données -->
+                <button onclick="resetData()" title="Réinitialiser les données Excel d'origine" class="hidden md:flex items-center gap-1.5 text-xs text-slate-400 hover:text-rose-400 border border-borderSubtle hover:border-rose-500/40 px-3 py-2 rounded-xl transition">
+                    <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                    <span>Réinitialiser</span>
+                </button>
+
+                <!-- Bouton + Ajouter -->
+                <button onclick="openModal('add')" class="flex items-center gap-2 bg-accentBlue hover:bg-blue-600 text-white text-sm font-medium px-3.5 sm:px-4 py-2 rounded-xl transition shadow-lg shadow-blue-600/25">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span class="hidden sm:inline">Ajouter</span>
+                </button>
+
+                <!-- Avatar -->
+                <button onclick="switchTab('jalons')" class="profile-shortcut w-9 h-9 rounded-full bg-gradient-to-tr from-accentBlue to-accentCyan p-0.5 flex-shrink-0" title="Arthur · 21 ans · 171 cm">
+                    <div class="w-full h-full rounded-full bg-bgCard flex items-center justify-center text-xs font-bold text-white">
+                        AR
+                    </div>
+                </button>
+            </div>
+        </header>
+
+        <!-- Zone principale -->
+        <main id="app-main" class="p-4 sm:p-8 max-w-[1440px] w-full mx-auto space-y-6">
+
+            <!-- En-tête commun -->
+            <div id="page-context" class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl sm:text-3xl font-bold tracking-tight">
+                        Salut Arthur, <span id="header-week" class="text-accentBlue">Semaine 1 / 20</span>
+                    </h1>
+                    <p id="page-subtitle" class="text-slate-400 text-sm mt-1">
+                        Vendredi 18 décembre 2026 · <span class="text-accentCyan font-medium">J-134</span> avant le semi-marathon (1er mai 2027 · Objectif &lt; 2h · 5:41/km)
+                    </p>
+                </div>
+
+                <!-- Sélecteur de vue rapide -->
+                <div id="quick-view-tabs" class="inline-flex bg-bgCard p-1 rounded-xl border border-borderSubtle self-start flex-wrap">
+                    <button id="dashboard-week-pill" onclick="switchTab('dashboard')" data-pill="dashboard" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-medium bg-accentBlue text-white transition">Semaine 1</button>
+                    <button onclick="switchTab('course')" data-pill="course" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">Course (20 sem)</button>
+                    <button onclick="switchTab('nutrition')" data-pill="nutrition" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">Nutrition</button>
+                    <button onclick="switchTab('salle')" data-pill="salle" class="pill-btn px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">Salle</button>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- VUE 1 : DASHBOARD PRINCIPAL                               -->
+            <!-- ========================================================= -->
+            <div id="view-dashboard" class="view-panel space-y-6">
+
+                <!-- 4 Cartes KPI -->
+                <section id="dashboard-kpis" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
+                    <!-- KPI 1 : KM Cumulés -->
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between hover:border-slate-600/80 transition">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p id="kpi-km-label" class="text-sm text-slate-400 font-medium">KM Cumulés (S1)</p>
+                                <h2 id="kpi-km" class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">11,82 km</h2>
+                            </div>
+                            <div class="w-11 h-11 rounded-full bg-accentBlue flex items-center justify-center text-white shadow-lg shadow-blue-600/30">
+                                <i data-lucide="route" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-4 text-xs">
+                            <span id="kpi-km-pct" class="text-accentGreen flex items-center font-semibold">
+                                <i data-lucide="trending-up" class="w-3.5 h-3.5 mr-1"></i> 118,2%
+                            </span>
+                            <span id="kpi-km-sub" class="text-slate-400">des 10 km prévus · 2/2 sorties</span>
+                        </div>
+                    </div>
+
+                    <!-- KPI 2 : Poids actuel -->
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between hover:border-slate-600/80 transition">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-sm text-slate-400 font-medium">Poids actuel</p>
+                                <h2 id="kpi-weight" class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">99,4 kg</h2>
+                            </div>
+                            <div class="w-11 h-11 rounded-full bg-accentPurple flex items-center justify-center text-white shadow-lg shadow-purple-600/30">
+                                <i data-lucide="scale" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-4 text-xs">
+                            <span id="kpi-weight-delta" class="text-accentGreen flex items-center font-semibold">
+                                <i data-lucide="trending-down" class="w-3.5 h-3.5 mr-1"></i> -1,6 kg
+                            </span>
+                            <span class="text-slate-400">depuis le départ (101,0 kg)</span>
+                        </div>
+                    </div>
+
+                    <!-- KPI 3 : Kcal moyennes -->
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between hover:border-slate-600/80 transition">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p id="kpi-kcal-label" class="text-sm text-slate-400 font-medium">Kcal moyennes (4 j)</p>
+                                <h2 id="kpi-kcal-avg" class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">2 318 kcal</h2>
+                            </div>
+                            <div class="w-11 h-11 rounded-full bg-accentCyan flex items-center justify-center text-[#0F121D] shadow-lg shadow-cyan-500/30">
+                                <i data-lucide="flame" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-4 text-xs">
+                            <span id="kpi-kcal-sub" class="text-slate-300 font-medium">Obj moy. 2 288 kcal</span>
+                            <span class="text-slate-500">·</span>
+                            <span id="kpi-kcal-rem" class="text-accentCyan font-medium">Reste 6 980 kcal</span>
+                        </div>
+                    </div>
+
+                    <!-- KPI 4 : Compte à rebours / VMA -->
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between hover:border-slate-600/80 transition">
+                        <div class="flex items-start justify-between">
+                            <div>
+                                <p class="text-sm text-slate-400 font-medium">Compte à rebours</p>
+                                <h2 id="kpi-countdown" class="text-2xl sm:text-3xl font-bold mt-2 tracking-tight">J-134</h2>
+                            </div>
+                            <div class="w-11 h-11 rounded-full bg-accentGreen flex items-center justify-center text-[#0F121D] shadow-lg shadow-emerald-500/30">
+                                <i data-lucide="timer" class="w-5 h-5"></i>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 mt-4 text-xs">
+                            <span id="kpi-vma" class="text-accentGreen font-semibold">VMA 10,0 km/h</span>
+                            <span class="text-slate-500">·</span>
+                            <span id="kpi-target-pace" class="text-slate-400">Cible semi 5:41 /km</span>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Ligne centrale : Graphique Barres + Carte Profil Dégradée -->
+                <section id="dashboard-overview" class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <!-- Graphique principal -->
+                    <div id="dashboard-chart" class="lg:col-span-2 bg-bgCard border border-borderSubtle rounded-2xl p-6 flex flex-col">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 id="main-chart-title" class="text-lg font-semibold">Calories & Objectifs (Semaine 1)</h3>
+                                <p id="main-chart-sub" class="text-xs text-slate-400 mt-0.5">Lun 14 déc. au Dim 20 déc. 2026 · Consommé vs Objectif</p>
+                            </div>
+                            <div class="inline-flex bg-[#0F121D] p-1 rounded-xl border border-borderSubtle self-start">
+                                <button id="btn-chart-kcal" onclick="setMainChartMode('kcal')" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-accentBlue text-white transition">Calories S1</button>
+                                <button id="btn-chart-plan" onclick="setMainChartMode('plan')" class="px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">Plan 20 sem (km)</button>
+                            </div>
+                        </div>
+                        <div class="relative flex-1 min-h-[270px] w-full">
+                            <canvas id="mainChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Carte Profil Dégradée (Bleu -> Cyan) -->
+                    <div id="dashboard-profile" class="profile-card-bg rounded-2xl p-6 flex flex-col justify-between items-center text-center shadow-xl shadow-blue-900/25 min-h-[360px]">
+                        <svg class="absolute inset-0 w-full h-full pointer-events-none opacity-30" viewBox="0 0 400 400" preserveAspectRatio="none">
+                            <path d="M0,255 C120,205 230,335 400,220 L400,400 L0,400 Z" fill="#00D2FF"/>
+                            <path d="M0,315 C160,265 280,365 400,285 L400,400 L0,400 Z" fill="#27C582"/>
+                            <circle cx="330" cy="65" r="95" fill="#FFFFFF" opacity="0.2"/>
+                        </svg>
+
+                        <div class="relative z-10 text-center">
+                            <h3 class="font-bold text-lg text-white">Arthur · Sub-2h Semi</h3>
+                            <p class="text-xs text-blue-100/90">1h59'57" · 1er mai 2027</p>
+                        </div>
+
+                        <!-- Jauges radiales SVG -->
+                        <div class="relative z-10 w-48 h-48 flex items-center justify-center my-2">
+                            <svg class="w-48 h-48" viewBox="0 0 180 180">
+                                <!-- Anneau externe : Progression S1 -->
+                                <circle cx="90" cy="90" r="76" stroke="rgba(255,255,255,0.2)" stroke-width="7" fill="none"/>
+                                <circle id="ring-s1" class="radial-ring" cx="90" cy="90" r="76" stroke="#00D2FF" stroke-width="7" stroke-linecap="round" fill="none" stroke-dasharray="477.5" stroke-dashoffset="234"/>
+
+                                <!-- Anneau interne : Budget Kcal S1 -->
+                                <circle cx="90" cy="90" r="60" stroke="rgba(255,255,255,0.18)" stroke-width="6" fill="none"/>
+                                <circle id="ring-kcal" class="radial-ring" cx="90" cy="90" r="60" stroke="#27C582" stroke-width="6" stroke-linecap="round" fill="none" stroke-dasharray="377" stroke-dashoffset="162"/>
+                            </svg>
+
+                            <div class="absolute w-24 h-24 rounded-full bg-white shadow-lg flex flex-col items-center justify-center border-4 border-white/80">
+                                <span id="profile-pct-s1" class="text-xl font-extrabold text-[#1652E5]">51%</span>
+                                <span id="profile-week-label" class="text-[9px] font-semibold text-slate-500 uppercase tracking-wide">S1 km</span>
+                                <span id="profile-pct-kcal" class="text-[10px] font-bold text-emerald-600 mt-0.5">57% kcal</span>
+                            </div>
+                        </div>
+
+                        <!-- Pilule blanche en bas -->
+                        <div class="relative z-10 w-full bg-white rounded-xl p-3.5 shadow-lg grid grid-cols-2 divide-x divide-slate-200 mt-2">
+                            <div class="pr-2">
+                                <p id="profile-weight" class="text-xl font-extrabold text-[#2F75FF]">99,4 kg</p>
+                                <p class="text-[11px] font-medium text-slate-500 mt-0.5">Poids actuel</p>
+                            </div>
+                            <div class="pl-2">
+                                <p id="profile-rem-daily" class="text-xl font-extrabold text-[#27C582]">2 327</p>
+                                <p class="text-[11px] font-medium text-slate-500 mt-0.5">kcal/j restants</p>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Ligne inférieure : Courbe Poids/Allures + Macros/Jalons -->
+                <section class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Carte Gauche : Courbe Poids / Distance -->
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-6 flex flex-col">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+                            <div>
+                                <h3 id="line-chart-title" class="text-lg font-semibold">Évolution du poids (kg)</h3>
+                                <p id="line-chart-sub" class="text-xs text-slate-400 mt-0.5">Suivi quotidien Semaine 1 (14/12 au 18/12)</p>
+                            </div>
+                            <div class="inline-flex bg-[#0F121D] p-1 rounded-xl border border-borderSubtle self-start">
+                                <button id="btn-line-weight" onclick="setLineChartMode('weight')" class="px-3 py-1 rounded-lg text-xs font-medium bg-accentPurple text-white transition">Poids (kg)</button>
+                                <button id="btn-line-dist" onclick="setLineChartMode('dist')" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">Sorties (km)</button>
+                            </div>
+                        </div>
+                        <div id="line-chart-wrap" class="relative flex-1 min-h-[240px] w-full">
+                            <canvas id="lineChart"></canvas>
+                        </div>
+                    </div>
+
+                    <!-- Carte Droite : Zones & Macros / Jalons -->
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-6 flex flex-col">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                            <div>
+                                <h3 class="text-lg font-semibold">Macros & Jalons du plan</h3>
+                                <p id="macro-subtitle" class="text-xs text-slate-400 mt-0.5">Moyennes S1 ou échéances clés vers le sub-2h</p>
+                            </div>
+                            <div class="inline-flex bg-[#0F121D] p-1 rounded-xl border border-borderSubtle self-start">
+                                <button id="btn-zone-macros" onclick="setZoneMode('macros')" class="px-3 py-1 rounded-lg text-xs font-medium bg-accentGreen text-[#0F121D] transition">Macros S1</button>
+                                <button id="btn-zone-jalons" onclick="setZoneMode('jalons')" class="px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition">Jalons</button>
+                            </div>
+                        </div>
+
+                        <div id="zone-content-macros" class="flex flex-col sm:flex-row items-center gap-6 flex-1">
+                            <div id="macro-chart-wrap" class="relative w-40 h-40 flex-shrink-0">
+                                <canvas id="macroChart"></canvas>
+                                <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none">
+                                    <span id="macro-center-kcal" class="text-lg font-bold">2 318</span>
+                                    <span class="text-[10px] text-slate-400 uppercase">kcal moy.</span>
+                                </div>
+                            </div>
+                            <div id="macro-bars" class="flex-1 w-full space-y-4"></div>
+                        </div>
+
+                        <div id="zone-content-jalons" class="hidden space-y-2.5 overflow-y-auto max-h-[210px] pr-1">
+                            <!-- Rempli par JS -->
+                        </div>
+                    </div>
+                </section>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- VUE 2 : COURSE & PLAN                                     -->
+            <!-- ========================================================= -->
+            <div id="view-course" class="view-panel hidden space-y-6">
+                <div class="bg-bgCard border border-borderSubtle rounded-2xl p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 class="text-xl font-bold">Journal & Plan de Course (S1 à S20)</h2>
+                            <p class="text-xs text-slate-400 mt-1">Allures de référence actuelles (VMA <span id="course-vma-lbl" class="text-accentCyan font-semibold">10,0 km/h</span>) : <span id="course-paces-lbl" class="text-slate-200">EF 7:30-8:30 · T85 6:50 · V100 6:00 /km</span></p>
+                        </div>
+                        <button onclick="openModal('course')" class="px-4 py-2 rounded-xl bg-accentBlue hover:bg-blue-600 text-xs font-medium text-white flex items-center gap-1.5 self-start">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Ajouter une sortie
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="text-slate-400 text-xs border-b border-borderSubtle">
+                                    <th class="pb-3 font-medium">Statut</th>
+                                    <th class="pb-3 font-medium">Sem / Date</th>
+                                    <th class="pb-3 font-medium">Séance</th>
+                                    <th class="pb-3 font-medium">Distance</th>
+                                    <th class="pb-3 font-medium">Durée / Allure</th>
+                                    <th class="pb-3 font-medium">FC Moy.</th>
+                                    <th class="pb-3 font-medium">Notes</th>
+                                    <th class="pb-3 font-medium text-right">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="course-table-body" class="divide-y divide-borderSubtle/60"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- VUE 3 : NUTRITION & POIDS                                 -->
+            <!-- ========================================================= -->
+            <div id="view-nutrition" class="view-panel hidden space-y-6">
+                <div class="bg-bgCard border border-borderSubtle rounded-2xl p-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h2 id="nutrition-title" class="text-xl font-bold">Suivi Nutrition, Poids & Sommeil (Semaine 1)</h2>
+                            <p id="nutrition-targets" class="text-xs text-slate-400 mt-1">Objectif hebdo : 16 250 kcal · Cibles moyennes : 162g Prot / 271g Gluc / 66g Lip</p>
+                        </div>
+                        <button onclick="openModal('nutrition')" class="px-4 py-2 rounded-xl bg-accentGreen hover:bg-emerald-500 text-xs font-semibold text-[#0F121D] flex items-center gap-1.5 self-start">
+                            <i data-lucide="plus" class="w-4 h-4"></i> Saisir un jour
+                        </button>
+                    </div>
+
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-sm">
+                            <thead>
+                                <tr class="text-slate-400 text-xs border-b border-borderSubtle">
+                                    <th class="pb-3 font-medium">Jour</th>
+                                    <th class="pb-3 font-medium">Type</th>
+                                    <th class="pb-3 font-medium">Kcal / Obj</th>
+                                    <th class="pb-3 font-medium">Écart</th>
+                                    <th class="pb-3 font-medium">Prot / Gluc / Lip</th>
+                                    <th class="pb-3 font-medium">Poids</th>
+                                    <th class="pb-3 font-medium">Sommeil</th>
+                                    <th class="pb-3 font-medium">Notes</th>
+                                </tr>
+                            </thead>
+                            <tbody id="nutrition-table-body" class="divide-y divide-borderSubtle/60"></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- VUE 4 : SALLE / RENFO                                     -->
+            <!-- ========================================================= -->
+            <div id="view-salle" class="view-panel hidden space-y-6">
+                <!-- KPIs Salle -->
+                <div id="salle-kpis" class="grid grid-cols-1 sm:grid-cols-3 gap-5">
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-5 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">Volume total historique</p>
+                            <p id="salle-kpi-volume" class="text-2xl font-bold mt-1 text-accentPurple">110,3 t</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-full bg-accentPurple/20 text-accentPurple flex items-center justify-center">
+                            <i data-lucide="dumbbell" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-5 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">Records personnels (PR)</p>
+                            <p id="salle-kpi-pr" class="text-2xl font-bold mt-1 text-accentCyan">52 PR</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-full bg-accentCyan/20 text-accentCyan flex items-center justify-center">
+                            <i data-lucide="trophy" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-5 flex items-center justify-between">
+                        <div>
+                            <p class="text-xs text-slate-400 font-medium">Séance du jour</p>
+                            <p id="salle-kpi-session" class="text-xl font-bold mt-1 text-accentGreen">Séance 3 (Full Body)</p>
+                        </div>
+                        <div class="w-11 h-11 rounded-full bg-accentGreen/20 text-accentGreen flex items-center justify-center">
+                            <i data-lucide="check-square" class="w-5 h-5"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Exercices de la séance 3 -->
+                <div class="bg-bgCard border border-borderSubtle rounded-2xl p-6">
+                    <div class="flex items-center justify-between mb-5">
+                        <div>
+                            <h2 id="salle-session-title" class="text-xl font-bold">Séance de salle</h2>
+                            <p id="salle-session-subtitle" class="text-xs text-slate-400 mt-1"></p>
+                        </div>
+                        <button id="salle-session-start" onclick="startSes(null)" class="px-4 py-2 rounded-xl bg-accentPurple hover:bg-purple-600 text-xs font-medium text-white">Démarrer la séance</button>
+                    </div>
+
+                    <div id="salle-exercises-list" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+                </div>
+            </div>
+
+            <!-- ========================================================= -->
+            <!-- VUE 5 : JALONS & RÉGLAGES                                 -->
+            <!-- ========================================================= -->
+            <div id="view-jalons" class="view-panel hidden space-y-6">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <!-- Calculateur VMA / Demi-Cooper -->
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-6 space-y-4">
+                        <div>
+                            <h2 class="text-xl font-bold">Test demi-Cooper & Calcul VMA</h2>
+                            <p class="text-xs text-slate-400 mt-1">Saisis la distance parcourue en 6 minutes (ex: 1100 m) pour recalculer automatiquement ta VMA et tes allures d'entraînement.</p>
+                        </div>
+                        <form onsubmit="recalcVMA(event)" class="space-y-4">
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1.5">Test Demi-Cooper (mètres)</label>
+                                    <input id="input-cooper" type="number" step="10" min="600" max="2200" value="1000" required class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-accentBlue">
+                                </div>
+                                <div>
+                                    <label class="block text-xs text-slate-400 mb-1.5">Cible Semi (allure)</label>
+                                    <input id="input-target-pace" type="text" value="5:41" pattern="[0-9]{1,2}:[0-5][0-9]" title="Format attendu : minutes:secondes, par exemple 5:41" required class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm focus:outline-none focus:border-accentBlue">
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-2.5 rounded-xl bg-accentBlue hover:bg-blue-600 text-sm font-medium text-white transition">Recalculer VMA & Allures</button>
+                        </form>
+
+                        <div class="bg-[#0F121D] border border-borderSubtle rounded-xl p-4 grid grid-cols-3 gap-3 text-center">
+                            <div>
+                                <p class="text-[11px] text-slate-400">EF (65-75%)</p>
+                                <p id="calc-ef" class="text-sm font-bold text-accentGreen mt-0.5">7:30-8:30</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-slate-400">T85 (Seuil)</p>
+                                <p id="calc-t85" class="text-sm font-bold text-accentCyan mt-0.5">6:50 /km</p>
+                            </div>
+                            <div>
+                                <p class="text-[11px] text-slate-400">V100 (VMA)</p>
+                                <p id="calc-v100" class="text-sm font-bold text-accentPurple mt-0.5">6:00 /km</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Paramètres profil -->
+                    <div class="bg-bgCard border border-borderSubtle rounded-2xl p-6 space-y-4">
+                        <h2 class="text-xl font-bold">Profil & Paramètres Excel</h2>
+                        <div class="grid grid-cols-2 gap-3 text-sm">
+                            <div class="bg-[#0F121D] p-3.5 rounded-xl border border-borderSubtle">
+                                <p class="text-xs text-slate-400">Athlète</p>
+                                <p class="font-semibold mt-0.5">Arthur · 21 ans</p>
+                            </div>
+                            <div class="bg-[#0F121D] p-3.5 rounded-xl border border-borderSubtle">
+                                <p class="text-xs text-slate-400">Taille / Poids départ</p>
+                                <p class="font-semibold mt-0.5">171 cm · 101,0 kg</p>
+                            </div>
+                            <div class="bg-[#0F121D] p-3.5 rounded-xl border border-borderSubtle">
+                                <p class="text-xs text-slate-400">Objectif Semi</p>
+                                <p class="font-semibold text-accentCyan mt-0.5">1h59'57" (5:41 /km)</p>
+                            </div>
+                            <div class="bg-[#0F121D] p-3.5 rounded-xl border border-borderSubtle">
+                                <p class="text-xs text-slate-400">Date de course</p>
+                                <p class="font-semibold text-accentGreen mt-0.5">1er mai 2027</p>
+                            </div>
+                        </div>
+                        <div class="bg-[#0F121D] p-3.5 rounded-xl border border-borderSubtle">
+                            <label for="input-simulated-date" class="block text-xs text-slate-400">Date simulée (optionnelle)</label>
+                            <p class="text-xs text-slate-500 mt-1">Laisse vide pour utiliser la date du jour, comme dans Excel.</p>
+                            <div class="flex flex-wrap gap-2 mt-2">
+                                <input id="input-simulated-date" type="date" onchange="setSimulatedDate(this.value)" class="flex-1 min-w-[150px] bg-bgCard border border-borderSubtle rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-accentBlue">
+                                <button type="button" onclick="setSimulatedDate('')" class="px-3 py-2 rounded-xl border border-borderSubtle text-xs text-slate-300 hover:text-white">Aujourd’hui</button>
+                            </div>
+                        </div>
+                        <button onclick="resetData()" class="w-full py-2.5 rounded-xl border border-rose-500/40 text-rose-400 hover:bg-rose-500/10 text-sm font-medium transition">
+                            Réinitialiser toutes les données aux valeurs Excel
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Modal d'ajout / édition -->
+    <div id="add-modal" class="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm hidden items-center justify-center p-4">
+        <div class="bg-bgCard border border-borderSubtle rounded-2xl w-full max-w-md p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-5">
+                <h3 class="text-lg font-bold">Ajouter une entrée</h3>
+                <button onclick="closeModal()" class="text-slate-400 hover:text-white"><i data-lucide="x" class="w-5 h-5"></i></button>
+            </div>
+            <form id="add-form" onsubmit="handleAddSubmit(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-slate-400 mb-1.5">Type</label>
+                    <select id="modal-type" onchange="toggleModalFields()" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2.5 text-sm">
+                        <option value="course">🏃 Sortie Course à pied</option>
+                        <option value="nutrition">🥗 Jour Nutrition / Poids</option>
+                    </select>
+                </div>
+
+                <div id="fields-course" class="space-y-3">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1.5">Titre / Séance</label>
+                        <input id="c-title" type="text" placeholder="Ex: Sortie longue 8 km EF" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">Date</label>
+                            <input id="c-date" type="date" value="2026-12-19" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">Distance (km)</label>
+                            <input id="c-km" type="number" step="0.01" placeholder="8.0" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">Durée (mm:ss)</label>
+                            <input id="c-dur" type="text" placeholder="56:00" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">FC Moy. (bpm)</label>
+                            <input id="c-fc" type="number" placeholder="142" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1.5">Note</label>
+                        <input id="c-note" type="text" placeholder="Sensations, terrain..." class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                    </div>
+                </div>
+
+                <div id="fields-nutrition" class="space-y-3 hidden">
+                    <div>
+                        <label class="block text-xs text-slate-400 mb-1.5">Jour à mettre à jour</label>
+                        <select id="n-day-idx" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                            <option value="4">Ven 18/12 (à saisir)</option>
+                            <option value="5">Sam 19/12</option>
+                            <option value="6">Dim 20/12</option>
+                        </select>
+                    </div>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">Calories (kcal)</label>
+                            <input id="n-kcal" type="number" placeholder="2200" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1.5">Poids (kg)</label>
+                            <input id="n-weight" type="number" step="0.05" placeholder="99.3" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm">
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Prot (g)</label>
+                            <input id="n-prot" type="number" placeholder="160" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-2.5 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Gluc (g)</label>
+                            <input id="n-gluc" type="number" placeholder="260" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-2.5 py-2 text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-xs text-slate-400 mb-1">Lip (g)</label>
+                            <input id="n-lip" type="number" placeholder="65" class="w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-2.5 py-2 text-sm">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-3 pt-2">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 rounded-xl text-sm text-slate-300 hover:bg-[#23293F]">Annuler</button>
+                    <button type="submit" class="px-5 py-2 rounded-xl text-sm font-medium bg-accentBlue hover:bg-blue-600 text-white">Enregistrer</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-[#23293F] border border-slate-600 text-slate-100 text-xs sm:text-sm px-4 py-3 rounded-xl shadow-2xl transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2.5 max-w-sm">
+        <i data-lucide="info" class="w-4 h-4 text-accentCyan flex-shrink-0"></i>
+        <span id="toast-msg">Message</span>
+    </div>
+
+    <script>
+        if(window.lucide)lucide.createIcons();
+
+        // Données réelles issues de "Suivi_semi_sub2h_V4 (2).xlsx"
+        const DEFAULT_STATE = {
+            vma: 10.0,
+            cooperMeters: 1000,
+            targetPace: '5:41',
+            simulatedDate: null,
+            startWeight: 101.0,
+            weeklyKcalBudget: 16250,
+            plan20Weeks: [23, 26, 28.5, 23.5, 32, 34, 36.5, 27, 36.5, 39, 41.5, 30, 42, 43, 47, 33, 40, 34, 24, 21.1],
+            nutrition: [
+                { day: 'Lun 14/12', type: 'Repos', kcal: 2463, obj: 2050, prot: 56, gluc: 344, lip: 95, weight: 101.05, sleep: '6h45', note: 'Départ plan' },
+                { day: 'Mar 15/12', type: 'Séance qualité', kcal: 2110, obj: 2450, prot: 159, gluc: 186, lip: 76, weight: 101.05, sleep: '7h00', note: 'Sortie 6,26 km' },
+                { day: 'Mer 16/12', type: 'Muscu / repos actif', kcal: 2080, obj: 2200, prot: 174, gluc: 184, lip: 67, weight: 100.3, sleep: '6h50', note: 'Bonne récupération' },
+                { day: 'Jeu 17/12', type: 'Séance qualité', kcal: 2617, obj: 2450, prot: 115, gluc: 380, lip: 67, weight: 99.8, sleep: '7h30', note: 'Sortie avec un pote' },
+                { day: 'Ven 18/12', type: 'Muscu / repos actif', kcal: null, obj: 2200, prot: null, gluc: null, lip: null, weight: 99.4, sleep: '6h50', note: 'À saisir' },
+                { day: 'Sam 19/12', type: 'Footing / Test demi-Cooper', kcal: null, obj: 2300, prot: null, gluc: null, lip: null, weight: null, sleep: '', note: 'Test VMA' },
+                { day: 'Dim 20/12', type: 'Sortie longue 8 km EF', kcal: null, obj: 2600, prot: null, gluc: null, lip: null, weight: null, sleep: '', note: '' }
+            ],
+            courses: [
+                { id: 1, week: 'S1', date: '2026-12-15', title: 'Footing EF (tapis/dehors)', plannedKm: 5.0, km: 6.26, dur: '45:25', pace: '7:15 /km', fc: 137.5, status: 'done', note: 'Transition tapis/dehors' },
+                { id: 2, week: 'S1', date: '2026-12-17', title: 'Footing + allure', plannedKm: 5.0, km: 5.56, dur: '36:44', pace: '6:36 /km', fc: 146, status: 'done', note: 'Avec un pote' },
+                { id: 3, week: 'S1', date: '2026-12-19', title: 'Test demi-Cooper n°1', plannedKm: 5.0, km: null, dur: '', pace: '', fc: null, status: 'todo', note: '6 min à bloc pour calibrer VMA' },
+                { id: 4, week: 'S1', date: '2026-12-20', title: 'Sortie longue 8 km EF', plannedKm: 8.0, km: null, dur: '', pace: '', fc: null, status: 'todo', note: 'Rester en aisance respiratoire' },
+                { id: 5, week: 'S2', date: '2026-12-22', title: '6 km EF + 6 accèl', plannedKm: 6.0, km: null, dur: '', pace: '', fc: null, status: 'todo', note: 'Lignes droites 15-20s' },
+                { id: 6, week: 'S2', date: '2026-12-24', title: '6 km dont 6×1\' T85', plannedKm: 6.0, km: null, dur: '', pace: '', fc: null, status: 'todo', note: 'Récup 1\' trot' },
+                { id: 7, week: 'S2', date: '2026-12-27', title: 'Sortie longue 9 km EF', plannedKm: 9.0, km: null, dur: '', pace: '', fc: null, status: 'todo', note: '' },
+                { id: 8, week: 'S3', date: '2026-12-29', title: '7 km EF + éducatifs', plannedKm: 7.0, km: null, dur: '', pace: '', fc: null, status: 'todo', note: '' },
+                { id: 9, week: 'S4', date: '2027-01-09', title: 'Test demi-Cooper n°2', plannedKm: 5.0, km: null, dur: '', pace: '', fc: null, status: 'todo', note: 'Validation progression VMA' }
+            ],
+            jalons: [
+                { title: 'Demi-Cooper n°1', date: '19/12/2026', target: 'Calibrage VMA', status: 'À faire' },
+                { title: 'Demi-Cooper n°2', date: '09/01/2027', target: 'Obj. 10,8+ km/h', status: 'Prévu' },
+                { title: '5 km chrono', date: '06/02/2027', target: 'Obj. 30:30', status: 'Prévu' },
+                { title: '10 km chrono', date: '06/03/2027', target: 'Obj. 59:30', status: 'Prévu' },
+                { title: '10 km chrono', date: '03/04/2027', target: 'Obj. 56:30', status: 'Prévu' },
+                { title: 'Semi-marathon', date: '01/05/2027', target: 'Obj. < 2h (5:41/km)', status: 'Objectif final' }
+            ],
+            salleExercises: [
+                { name: 'Squat guidé', sets: '2 × 8-10', last: '7×30 kg', tip: 'Descente contrôlée, gainage fort.' },
+                { name: 'Leg extension', sets: '2 × 12', last: '9×36 / 8×32 kg', tip: 'Finition quadriceps sans échec.' },
+                { name: 'Développé couché barre', sets: '2 × 10', last: '11×60 / 9×82,5 / 6×72,5 kg', tip: 'Épaules fixées, rythme fluide.' }
+            ]
+        };
+
+        let state = DEFAULT_STATE;
+        let legacyStateFound = false;
+        try {
+            const legacyState = localStorage.getItem('arthur_sub2h_v4');
+            if (legacyState) {
+                state = JSON.parse(legacyState) || DEFAULT_STATE;
+                legacyStateFound = true;
+            }
+        } catch (error) {
+            console.error('Impossible de lire les anciennes données sauvegardées.', error);
+            showToast('Les anciennes données sont illisibles ; les valeurs Excel seront utilisées.');
+        }
+        let mainChart, lineChart, macroChart;
+        let mainChartMode = 'kcal';
+        let lineChartMode = 'weight';
+
+        function saveState() {
+            localStorage.setItem('arthur_sub2h_v4', JSON.stringify(state));
+        }
+
+        function resetData() {
+            state = JSON.parse(JSON.stringify(DEFAULT_STATE));
+            saveState();
+            refreshAll();
+            showToast('Données réinitialisées aux valeurs Excel d’origine.');
+        }
+
+        let toastTimer;
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            t.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => t.classList.add('translate-y-20', 'opacity-0'), 3500);
+        }
+
+        function toggleSidebar() {
+            document.getElementById('sidebar').classList.toggle('-translate-x-full');
+            document.getElementById('sidebar-overlay').classList.toggle('hidden');
+        }
+
+        function switchTab(tab) {
+            document.querySelectorAll('.view-panel').forEach(p => p.classList.add('hidden'));
+            const target = document.getElementById(`view-${tab}`);
+            if (target) target.classList.remove('hidden');
+
+            // Sidebar buttons
+            document.querySelectorAll('.nav-btn').forEach(b => {
+                b.classList.remove('bg-[#23293F]', 'text-white');
+                b.classList.add('text-slate-400');
+                b.classList.remove('is-active');
+            });
+            const activeSide = document.querySelector(`.nav-btn[data-tab="${tab}"]`);
+            if (activeSide) {
+                activeSide.classList.add('bg-[#23293F]', 'text-white');
+                activeSide.classList.remove('text-slate-400');
+                activeSide.classList.add('is-active');
+            }
+
+            // Pill buttons
+            document.querySelectorAll('.pill-btn').forEach(b => {
+                b.classList.remove('bg-accentBlue', 'text-white');
+                b.classList.add('text-slate-400');
+            });
+            const activePill = document.querySelector(`.pill-btn[data-pill="${tab}"]`);
+            if (activePill) {
+                activePill.classList.add('bg-accentBlue', 'text-white');
+                activePill.classList.remove('text-slate-400');
+            }
+
+            if (window.innerWidth < 1024) {
+                document.getElementById('sidebar').classList.add('-translate-x-full');
+                document.getElementById('sidebar-overlay').classList.add('hidden');
+            }
+        }
+
+        function refreshAll() {
+            updateKPIs();
+            renderCharts();
+            renderCourseTable();
+            renderNutritionTable();
+            renderSalle();
+            renderJalons();
+            updateMacroBars();
+            lucide.createIcons();
+        }
+
+        function updateKPIs() {
+            const doneS1 = state.courses.filter(c => c.week === 'S1' && c.status === 'done');
+            const kmS1 = doneS1.reduce((acc, c) => acc + (parseFloat(c.km) || 0), 0);
+            const kmPlannedToday = 10;
+            const pctToday = (kmS1 / kmPlannedToday) * 100;
+            const pctWeek = Math.min(100, Math.round((kmS1 / 23) * 100));
+
+            document.getElementById('kpi-km').textContent = kmS1.toFixed(2).replace('.', ',') + ' km';
+            document.getElementById('kpi-km-pct').innerHTML = `<i data-lucide="trending-up" class="w-3.5 h-3.5 mr-1"></i> ${pctToday.toFixed(1).replace('.', ',')}%`;
+            document.getElementById('kpi-km-sub').textContent = `des 10 km prévus · ${doneS1.length}/2 sorties`;
+
+            // Poids
+            const validWeights = state.nutrition.filter(n => n.weight !== null);
+            const latestWeight = validWeights.length ? validWeights[validWeights.length - 1].weight : 99.4;
+            const deltaWeight = latestWeight - state.startWeight;
+            document.getElementById('kpi-weight').textContent = latestWeight.toFixed(1).replace('.', ',') + ' kg';
+            document.getElementById('kpi-weight-delta').innerHTML = `<i data-lucide="trending-down" class="w-3.5 h-3.5 mr-1"></i> ${deltaWeight.toFixed(1).replace('.', ',')} kg`;
+            document.getElementById('profile-weight').textContent = latestWeight.toFixed(1).replace('.', ',') + ' kg';
+
+            // Calories
+            const enteredDays = state.nutrition.filter(n => n.kcal !== null);
+            const totalKcal = enteredDays.reduce((a, b) => a + b.kcal, 0);
+            const avgKcal = enteredDays.length ? Math.round(totalKcal / enteredDays.length) : 0;
+            const remWeek = Math.max(0, state.weeklyKcalBudget - totalKcal);
+            const daysLeft = Math.max(1, 7 - enteredDays.length);
+            const remDaily = Math.round(remWeek / daysLeft);
+            const kcalPct = Math.min(100, Math.round((totalKcal / state.weeklyKcalBudget) * 100));
+
+            document.getElementById('kpi-kcal-avg').textContent = avgKcal.toLocaleString('fr-FR') + ' kcal';
+            document.getElementById('kpi-kcal-rem').textContent = `Reste ${remWeek.toLocaleString('fr-FR')} kcal`;
+            document.getElementById('profile-rem-daily').textContent = remDaily.toLocaleString('fr-FR');
+            document.getElementById('macro-center-kcal').textContent = avgKcal.toLocaleString('fr-FR');
+
+            // Anneaux SVG
+            document.getElementById('ring-s1').style.strokeDashoffset = 477.5 - (477.5 * pctWeek) / 100;
+            document.getElementById('ring-kcal').style.strokeDashoffset = 377 - (377 * kcalPct) / 100;
+            document.getElementById('profile-pct-s1').textContent = pctWeek + '%';
+            document.getElementById('profile-pct-kcal').textContent = kcalPct + '% kcal';
+
+            // VMA
+            document.getElementById('kpi-vma').textContent = `VMA ${state.vma.toFixed(1).replace('.', ',')} km/h`;
+            document.getElementById('kpi-target-pace').textContent = `Cible semi ${state.targetPace} /km`;
+            document.getElementById('course-vma-lbl').textContent = `${state.vma.toFixed(1).replace('.', ',')} km/h`;
+        }
+
+        function renderCharts() {
+            Chart.defaults.color = '#94A3B8';
+            Chart.defaults.font.family = 'Inter, sans-serif';
+
+            // 1. Main Chart
+            if (mainChart) mainChart.destroy();
+            const ctxMain = document.getElementById('mainChart').getContext('2d');
+            if (mainChartMode === 'kcal') {
+                document.getElementById('main-chart-title').textContent = 'Calories & Objectifs (Semaine 1)';
+                document.getElementById('main-chart-sub').textContent = 'Lun 14 déc. au Dim 20 déc. 2026 · Consommé vs Objectif';
+                mainChart = new Chart(ctxMain, {
+                    type: 'bar',
+                    data: {
+                        labels: state.nutrition.map(n => n.day),
+                        datasets: [
+                            { label: 'Consommé (kcal)', data: state.nutrition.map(n => n.kcal || 0), backgroundColor: '#2F75FF', borderRadius: { topLeft: 6, topRight: 6 }, barPercentage: 0.72, categoryPercentage: 0.55 },
+                            { label: 'Objectif (kcal)', data: state.nutrition.map(n => n.obj), backgroundColor: '#3B4261', borderRadius: { topLeft: 6, topRight: 6 }, barPercentage: 0.72, categoryPercentage: 0.55 }
+                        ]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { labels: { boxWidth: 10, usePointStyle: true } }, tooltip: { backgroundColor: '#0F121D', borderColor: '#23293F', borderWidth: 1, cornerRadius: 10 } },
+                        scales: { x: { grid: { display: false } }, y: { grid: { color: '#23293F' }, ticks: { callback: v => v + ' kcal' } } }
+                    }
+                });
+            } else {
+                document.getElementById('main-chart-title').textContent = 'Kilométrage prévu sur 20 semaines';
+                document.getElementById('main-chart-sub').textContent = 'Montée progressive jusqu’au Semi-Marathon (S20 : 21,1 km)';
+                mainChart = new Chart(ctxMain, {
+                    type: 'bar',
+                    data: {
+                        labels: state.plan20Weeks.map((_, i) => `S${i + 1}`),
+                        datasets: [{
+                            label: 'Volume prévu (km)',
+                            data: state.plan20Weeks,
+                            backgroundColor: state.plan20Weeks.map((_, i) => i === 0 ? '#00D2FF' : i === 19 ? '#27C582' : '#2F75FF'),
+                            borderRadius: 5
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F121D', borderColor: '#23293F', borderWidth: 1, cornerRadius: 10 } },
+                        scales: { x: { grid: { display: false } }, y: { grid: { color: '#23293F' }, ticks: { callback: v => v + ' km' } } }
+                    }
+                });
+            }
+
+            // 2. Line Chart
+            if (lineChart) lineChart.destroy();
+            const ctxLine = document.getElementById('lineChart').getContext('2d');
+            const grad = ctxLine.createLinearGradient(0, 0, 0, 240);
+            grad.addColorStop(0, lineChartMode === 'weight' ? 'rgba(123, 97, 255, 0.35)' : 'rgba(0, 210, 255, 0.35)');
+            grad.addColorStop(1, 'rgba(15, 18, 29, 0)');
+
+            if (lineChartMode === 'weight') {
+                document.getElementById('line-chart-title').textContent = 'Évolution du poids (kg)';
+                document.getElementById('line-chart-sub').textContent = 'Suivi quotidien Semaine 1 (14/12 au 18/12)';
+                const wPoints = state.nutrition.filter(n => n.weight !== null);
+                lineChart = new Chart(ctxLine, {
+                    type: 'line',
+                    data: {
+                        labels: wPoints.map(n => n.day.split(' ')[1]),
+                        datasets: [{
+                            label: 'Poids (kg)', data: wPoints.map(n => n.weight),
+                            borderColor: '#7B61FF', backgroundColor: grad, borderWidth: 3, fill: true, tension: 0.35,
+                            pointBackgroundColor: '#2F75FF', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F121D', borderColor: '#23293F', borderWidth: 1 } },
+                        scales: { x: { grid: { display: false } }, y: { grid: { color: '#23293F' }, suggestedMin: 98.5, suggestedMax: 101.5 } }
+                    }
+                });
+            } else {
+                document.getElementById('line-chart-title').textContent = 'Distances des sorties (km)';
+                document.getElementById('line-chart-sub').textContent = 'Sorties effectuées + planifiées S1';
+                const cS1 = state.courses.filter(c => c.week === 'S1');
+                lineChart = new Chart(ctxLine, {
+                    type: 'line',
+                    data: {
+                        labels: cS1.map(c => c.date.slice(5)),
+                        datasets: [{
+                            label: 'Distance (km)', data: cS1.map(c => c.km ?? c.plannedKm),
+                            borderColor: '#00D2FF', backgroundColor: grad, borderWidth: 3, fill: true, tension: 0.35,
+                            pointBackgroundColor: '#27C582', pointBorderColor: '#fff', pointBorderWidth: 2, pointRadius: 4
+                        }]
+                    },
+                    options: {
+                        responsive: true, maintainAspectRatio: false,
+                        plugins: { legend: { display: false }, tooltip: { backgroundColor: '#0F121D', borderColor: '#23293F', borderWidth: 1 } },
+                        scales: { x: { grid: { display: false } }, y: { grid: { color: '#23293F' }, ticks: { callback: v => v + ' km' } } }
+                    }
+                });
+            }
+
+            // 3. Macro Donut
+            if (macroChart) macroChart.destroy();
+            const ctxMacro = document.getElementById('macroChart').getContext('2d');
+            macroChart = new Chart(ctxMacro, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Protéines (126g)', 'Glucides (274g)', 'Lipides (76g)'],
+                    datasets: [{ data: [126, 274, 76], backgroundColor: ['#2F75FF', '#27C582', '#7B61FF'], borderWidth: 0 }]
+                },
+                options: { responsive: true, maintainAspectRatio: false, cutout: '72%', plugins: { legend: { display: false } } }
+            });
+        }
+
+        function setMainChartMode(mode) {
+            mainChartMode = mode;
+            document.getElementById('btn-chart-kcal').className = mode === 'kcal' ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-accentBlue text-white transition' : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+            document.getElementById('btn-chart-plan').className = mode === 'plan' ? 'px-3 py-1.5 rounded-lg text-xs font-medium bg-accentBlue text-white transition' : 'px-3 py-1.5 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+            renderCharts();
+        }
+
+        function setLineChartMode(mode) {
+            lineChartMode = mode;
+            document.getElementById('btn-line-weight').className = mode === 'weight' ? 'px-3 py-1 rounded-lg text-xs font-medium bg-accentPurple text-white transition' : 'px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+            document.getElementById('btn-line-dist').className = mode === 'dist' ? 'px-3 py-1 rounded-lg text-xs font-medium bg-accentCyan text-[#0F121D] transition' : 'px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+            renderCharts();
+        }
+
+        function setZoneMode(mode) {
+            const isM = mode === 'macros';
+            document.getElementById('zone-content-macros').classList.toggle('hidden', !isM);
+            document.getElementById('zone-content-jalons').classList.toggle('hidden', isM);
+            document.getElementById('btn-zone-macros').className = isM ? 'px-3 py-1 rounded-lg text-xs font-medium bg-accentGreen text-[#0F121D] transition' : 'px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+            document.getElementById('btn-zone-jalons').className = !isM ? 'px-3 py-1 rounded-lg text-xs font-medium bg-accentBlue text-white transition' : 'px-3 py-1 rounded-lg text-xs font-medium text-slate-400 hover:text-white transition';
+        }
+
+        function updateMacroBars() {
+            const items = [
+                { label: 'Protéines', val: 126, target: 162, color: '#2F75FF', textClass: 'text-blue-400' },
+                { label: 'Glucides', val: 274, target: 271, color: '#27C582', textClass: 'text-emerald-400' },
+                { label: 'Lipides', val: 76, target: 66, color: '#7B61FF', textClass: 'text-purple-400' }
+            ];
+            document.getElementById('macro-bars').innerHTML = items.map(i => {
+                const pct = Math.min(100, Math.round((i.val / i.target) * 100));
+                const filled = Math.round(pct / 10);
+                let segs = '';
+                for (let k = 0; k < 10; k++) segs += `<div class="seg-bar" style="${k < filled ? 'background-color:' + i.color : ''}"></div>`;
+                return `<div><div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300 font-medium">${i.label} : <b>${i.val} g</b> / ${i.target} g</span><span class="font-bold ${i.textClass}">${pct}%</span></div><div class="seg-bar-container">${segs}</div></div>`;
+            }).join('');
+        }
+
+        function renderJalons() {
+            document.getElementById('zone-content-jalons').innerHTML = state.jalons.map(j => `
+                <div class="flex items-center justify-between bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2.5 text-xs">
+                    <div>
+                        <p class="font-semibold text-slate-100">${j.title}</p>
+                        <p class="text-slate-400">${j.date} · ${j.target}</p>
+                    </div>
+                    <span class="px-2.5 py-1 rounded-lg font-medium ${j.status === 'À faire' ? 'bg-accentCyan/15 text-accentCyan' : j.status === 'Objectif final' ? 'bg-accentGreen/15 text-accentGreen' : 'bg-[#23293F] text-slate-300'}">${j.status}</span>
+                </div>
+            `).join('');
+        }
+
+        function renderCourseTable(filter = '') {
+            const tbody = document.getElementById('course-table-body');
+            const rows = state.courses.filter(c => c.title.toLowerCase().includes(filter.toLowerCase()) || c.note.toLowerCase().includes(filter.toLowerCase()));
+            tbody.innerHTML = rows.map(c => {
+                const isDone = c.status === 'done';
+                return `
+                    <tr class="hover:bg-[#1E233A] transition">
+                        <td class="py-3.5 pr-3">
+                            <span class="text-[11px] font-medium px-2.5 py-1 rounded-lg ${isDone ? 'bg-accentGreen/15 text-accentGreen' : 'bg-accentBlue/15 text-blue-400'}">${isDone ? 'Fait' : 'Prévu'}</span>
+                        </td>
+                        <td class="py-3.5 pr-3 text-xs text-slate-300"><b>${c.week}</b> · ${c.date}</td>
+                        <td class="py-3.5 pr-3 font-medium text-slate-100">${c.title}</td>
+                        <td class="py-3.5 pr-3 font-semibold ${isDone ? 'text-accentCyan' : 'text-slate-400'}">${c.km !== null ? c.km + ' km' : c.plannedKm + ' km (prév.)'}</td>
+                        <td class="py-3.5 pr-3 text-xs text-slate-300">${c.dur ? c.dur + ' · ' + c.pace : '—'}</td>
+                        <td class="py-3.5 pr-3 text-xs text-slate-300">${c.fc ? c.fc + ' bpm' : '—'}</td>
+                        <td class="py-3.5 pr-3 text-xs text-slate-400">${c.note || '—'}</td>
+                        <td class="py-3.5 text-right">
+                            ${!isDone ? `<button onclick="markCourseDone(${c.id})" class="text-xs px-2.5 py-1 rounded-lg bg-accentBlue hover:bg-blue-600 text-white transition">Marquer fait</button>` : '<span class="text-xs text-emerald-400">✓</span>'}
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function markCourseDone(id) {
+            const c = state.courses.find(x => x.id === id);
+            if (!c) return;
+            c.status = 'done';
+            c.km = c.plannedKm;
+            c.dur = c.plannedKm >= 8 ? '56:00' : '35:00';
+            c.pace = '7:00 /km';
+            c.fc = 142;
+            saveState();
+            refreshAll();
+            showToast(`Sortie « ${c.title} » validée (${c.km} km) !`);
+        }
+
+        function renderNutritionTable(filter = '') {
+            const tbody = document.getElementById('nutrition-table-body');
+            const rows = state.nutrition.filter(n => n.day.toLowerCase().includes(filter.toLowerCase()) || n.type.toLowerCase().includes(filter.toLowerCase()) || n.note.toLowerCase().includes(filter.toLowerCase()));
+            tbody.innerHTML = rows.map(n => {
+                const ecart = n.kcal !== null ? n.kcal - n.obj : null;
+                const ecartClass = ecart === null ? 'text-slate-500' : ecart > 0 ? 'text-rose-400' : 'text-accentGreen';
+                return `
+                    <tr class="hover:bg-[#1E233A] transition">
+                        <td class="py-3.5 pr-3 font-medium text-slate-200">${n.day}</td>
+                        <td class="py-3.5 pr-3 text-xs text-slate-400">${n.type}</td>
+                        <td class="py-3.5 pr-3 text-xs font-semibold">${n.kcal !== null ? `<span class="text-white">${n.kcal}</span> / ${n.obj}` : `<span class="text-slate-500">—</span> / ${n.obj}`}</td>
+                        <td class="py-3.5 pr-3 text-xs font-semibold ${ecartClass}">${ecart !== null ? (ecart > 0 ? '+' : '') + ecart : '—'}</td>
+                        <td class="py-3.5 pr-3 text-xs text-slate-300">${n.prot !== null ? `${n.prot}g / ${n.gluc}g / ${n.lip}g` : '—'}</td>
+                        <td class="py-3.5 pr-3 text-xs font-medium text-accentPurple">${n.weight !== null ? n.weight + ' kg' : '—'}</td>
+                        <td class="py-3.5 pr-3 text-xs text-slate-300">${n.sleep || '—'}</td>
+                        <td class="py-3.5 text-xs text-slate-400">${n.note || '—'}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderSalle() {
+            document.getElementById('salle-exercises-list').innerHTML = state.salleExercises.map(ex => `
+                <div class="bg-[#0F121D] border border-borderSubtle rounded-2xl p-5 flex flex-col justify-between gap-3">
+                    <div>
+                        <div class="flex items-center justify-between">
+                            <h3 class="font-bold text-slate-100">${ex.name}</h3>
+                            <span class="text-xs px-2 py-0.5 rounded-lg bg-accentPurple/20 text-purple-300">${ex.sets}</span>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-2">${ex.tip}</p>
+                    </div>
+                    <div class="pt-3 border-t border-borderSubtle flex items-center justify-between text-xs">
+                        <span class="text-slate-500">Dernière perf :</span>
+                        <span class="font-semibold text-accentCyan">${ex.last}</span>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function handleSearch(val) {
+            renderCourseTable(val);
+            renderNutritionTable(val);
+        }
+
+        function recalcVMA(e) {
+            e.preventDefault();
+            const meters = parseFloat(document.getElementById('input-cooper').value) || 1000;
+            const targetPace = document.getElementById('input-target-pace').value.trim() || '5:41';
+            const newVma = meters / 100;
+            state.vma = newVma;
+            state.targetPace = targetPace;
+
+            // Calcul des allures (sec/km)
+            const v100Sec = Math.round(3600 / newVma);
+            const t85Sec = Math.round(3600 / (newVma * 0.85));
+            const fmt = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+            document.getElementById('calc-v100').textContent = fmt(v100Sec) + ' /km';
+            document.getElementById('calc-t85').textContent = fmt(t85Sec) + ' /km';
+            document.getElementById('calc-ef').textContent = `${fmt(Math.round(3600 / (newVma * 0.72)))}-${fmt(Math.round(3600 / (newVma * 0.65)))}`;
+            document.getElementById('course-paces-lbl').textContent = `EF ${document.getElementById('calc-ef').textContent} · T85 ${fmt(t85Sec)} · V100 ${fmt(v100Sec)} /km`;
+
+            saveState();
+            updateKPIs();
+            showToast(`VMA mise à jour : ${newVma.toFixed(1)} km/h !`);
+        }
+
+        // Modale
+        function openModal(defaultType = 'course') {
+            if (defaultType === 'add') defaultType = 'course';
+            document.getElementById('modal-type').value = defaultType;
+            toggleModalFields();
+            document.getElementById('add-modal').classList.remove('hidden');
+            document.getElementById('add-modal').classList.add('flex');
+        }
+        function closeModal() {
+            document.getElementById('add-modal').classList.add('hidden');
+            document.getElementById('add-modal').classList.remove('flex');
+        }
+        function toggleModalFields() {
+            const type = document.getElementById('modal-type').value;
+            document.getElementById('fields-course').classList.toggle('hidden', type !== 'course');
+            document.getElementById('fields-nutrition').classList.toggle('hidden', type !== 'nutrition');
+        }
+        function handleAddSubmit(e) {
+            e.preventDefault();
+            const type = document.getElementById('modal-type').value;
+            if (type === 'course') {
+                const title = document.getElementById('c-title').value.trim() || 'Sortie libre';
+                const date = document.getElementById('c-date').value;
+                const km = parseFloat(document.getElementById('c-km').value) || 0;
+                const dur = document.getElementById('c-dur').value.trim() || '40:00';
+                const fc = parseInt(document.getElementById('c-fc').value, 10) || null;
+                const note = document.getElementById('c-note').value.trim();
+                state.courses.unshift({ id: Date.now(), week: 'S1', date, title, plannedKm: km, km, dur, pace: '—', fc, status: 'done', note });
+                showToast(`Sortie « ${title} » (${km} km) ajoutée !`);
+            } else {
+                const idx = parseInt(document.getElementById('n-day-idx').value, 10);
+                const item = state.nutrition[idx];
+                if (item) {
+                    item.kcal = parseInt(document.getElementById('n-kcal').value, 10) || item.kcal;
+                    item.weight = parseFloat(document.getElementById('n-weight').value) || item.weight;
+                    item.prot = parseInt(document.getElementById('n-prot').value, 10) || item.prot;
+                    item.gluc = parseInt(document.getElementById('n-gluc').value, 10) || item.gluc;
+                    item.lip = parseInt(document.getElementById('n-lip').value, 10) || item.lip;
+                    item.note = 'Mis à jour';
+                }
+                showToast(`Nutrition mise à jour pour ${item.day} !`);
+            }
+            saveState();
+            refreshAll();
+            closeModal();
+        }
+
+        window.addEventListener('DOMContentLoaded', () => {
+            refreshAll();
+        });
+    </script>
+<script>
+/* ===== Couche fonctionnelle ajoutée sur ton dashboard (design d’origine inchangé) ===== */
+const SEED2={"course": [["2026-12-15", "Oui", 6.26, 45.25, 5.0, "😐 Lourd", 137.5, "5 km EF + 4 accélérations de 20 s", 5.0, "EF · FC ≤ 145", "j'ai commencer sur tapis 1,83km mais cetait lhorreur j'ai du terminer dehors pour le reste "], ["2026-12-17", "Oui", 5.56, 36.44, 6.0, "😐 Lourd", 146.0, "5 km EF", 5.0, "EF · FC ≤ 145", "J'ai couru aujourdhui avec un pote ducoup je me suis cale a son allure ca ma fait un peu deraper"], ["2026-12-19", null, null, null, null, null, null, "TEST demi-Cooper n°1 : 6 min à fond", 5.0, "À fond", null], ["2026-12-20", null, null, null, null, null, null, "8 km EF", 8.0, "EF · FC ≤ 145", null], ["2026-12-22", null, null, null, null, null, null, "6 km EF + 6 accélérations de 20 s", 6.0, "EF · FC ≤ 145", null], ["2026-12-24", null, null, null, null, null, null, "6 km dont 6 x (1 min T85 / 1 min EF)", 6.0, "7:04 /km", null], ["2026-12-26", null, null, null, null, null, null, "5 km EF (facultatif)", 5.0, "EF · FC ≤ 145", null], ["2026-12-27", null, null, null, null, null, null, "9 km EF", 9.0, "EF · FC ≤ 145", null], ["2026-12-29", null, null, null, null, null, null, "8 x (30 s V100 / 30 s trot), échauffement + retour au calme", 6.5, "6:00 /km", null], ["2026-12-31", null, null, null, null, null, null, "7 km dont 2 x 8 min T85 (récup 3 min)", 7.0, "7:04 /km", null], ["2027-01-02", null, null, null, null, null, null, "5 km EF", 5.0, "EF · FC ≤ 145", null], ["2027-01-03", null, null, null, null, null, null, "10 km EF", 10.0, "EF · FC ≤ 145", null], ["2027-01-05", null, null, null, null, null, null, "5 km EF + 4 accélérations", 5.0, "EF · FC ≤ 145", null], ["2027-01-07", null, null, null, null, null, null, "5 km EF", 5.0, "EF · FC ≤ 145", null], ["2027-01-09", null, null, null, null, null, null, "TEST demi-Cooper n°2 : 6 min à fond", 5.5, "À fond", null], ["2027-01-10", null, null, null, null, null, null, "8 km EF", 8.0, "EF · FC ≤ 145", null], ["2027-01-12", null, null, null, null, null, null, "10 x (30 s V100 / 30 s trot)", 7.0, "6:00 /km", null], ["2027-01-14", null, null, null, null, null, null, "8 km dont 3 x 8 min T85 (récup 2 min)", 8.0, "7:04 /km", null], ["2027-01-16", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-01-17", null, null, null, null, null, null, "11 km EF", 11.0, "EF · FC ≤ 145", null], ["2027-01-19", null, null, null, null, null, null, "6 x 2 min V95 (récup 1 min 30 trot)", 8.0, "6:19 /km", null], ["2027-01-21", null, null, null, null, null, null, "8 km dont 2 x 12 min T85 (récup 3 min)", 8.0, "7:04 /km", null], ["2027-01-23", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-01-24", null, null, null, null, null, null, "12 km EF", 12.0, "EF · FC ≤ 145", null], ["2027-01-26", null, null, null, null, null, null, "5 x 3 min V95 (récup 2 min)", 8.5, "6:19 /km", null], ["2027-01-28", null, null, null, null, null, null, "9 km dont 20 min continues T85", 9.0, "7:04 /km", null], ["2027-01-30", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-01-31", null, null, null, null, null, null, "13 km EF", 13.0, "EF · FC ≤ 145", null], ["2027-02-02", null, null, null, null, null, null, "5 km EF + 4 accélérations", 5.0, "EF · FC ≤ 145", null], ["2027-02-04", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-02-06", null, null, null, null, null, null, "TEST 5 km chrono (objectif 30:30)", 8.0, "À fond", null], ["2027-02-07", null, null, null, null, null, null, "8 km EF", 8.0, "EF · FC ≤ 145", null], ["2027-02-09", null, null, null, null, null, null, "6 x 800 m V100 (récup 1 min 30 trot)", 8.5, "6:00 /km", null], ["2027-02-11", null, null, null, null, null, null, "9 km dont 3 x 10 min T85 (récup 2 min)", 9.0, "7:04 /km", null], ["2027-02-13", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-02-14", null, null, null, null, null, null, "13 km EF", 13.0, "EF · FC ≤ 145", null], ["2027-02-16", null, null, null, null, null, null, "5 x 1 000 m V95 (récup 2 min)", 9.0, "6:19 /km", null], ["2027-02-18", null, null, null, null, null, null, "10 km dont 2 x 15 min T85 vers T90 (récup 3 min)", 10.0, "7:04 /km", null], ["2027-02-20", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-02-21", null, null, null, null, null, null, "14 km EF", 14.0, "EF · FC ≤ 145", null], ["2027-02-23", null, null, null, null, null, null, "4 x 1 500 m T90-V95 (récup 2 min)", 9.5, "6:40 /km", null], ["2027-02-25", null, null, null, null, null, null, "10 km dont 25 min continues T90", 10.0, "6:40 /km", null], ["2027-02-27", null, null, null, null, null, null, "7 km EF", 7.0, "EF · FC ≤ 145", null], ["2027-02-28", null, null, null, null, null, null, "15 km EF", 15.0, "EF · FC ≤ 145", null], ["2027-03-02", null, null, null, null, null, null, "5 km EF + 4 accélérations", 5.0, "EF · FC ≤ 145", null], ["2027-03-04", null, null, null, null, null, null, "6 km EF dont 4 x 1 min allure semi (5:41)", 6.0, "EF · FC ≤ 145", null], ["2027-03-06", null, null, null, null, null, null, "TEST 10 km chrono (objectif 59:30)", 13.0, "À fond", null], ["2027-03-07", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-03-09", null, null, null, null, null, null, "6 x 1 000 m V95 (récup 1 min 30)", 10.0, "6:19 /km", null], ["2027-03-11", null, null, null, null, null, null, "3 x 2 km allure semi 5:41 (récup 2 min trot)", 11.0, "5:41 /km", null], ["2027-03-13", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-03-14", null, null, null, null, null, null, "15 km EF", 15.0, "EF · FC ≤ 145", null], ["2027-03-16", null, null, null, null, null, null, "10 x 400 m V100-V105 (récup 200 m trot)", 9.0, "6:00 /km", null], ["2027-03-18", null, null, null, null, null, null, "2 x 4 km allure semi (récup 3 min)", 12.0, "5:41 /km", null], ["2027-03-20", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-03-21", null, null, null, null, null, null, "16 km EF, 3 derniers km progressifs", 16.0, "EF · FC ≤ 145", null], ["2027-03-23", null, null, null, null, null, null, "6 x 2 min 30 V95 (récup 1 min 30)", 9.0, "6:19 /km", null], ["2027-03-25", null, null, null, null, null, null, "2 x 5 km allure semi (récup 3 min)", 14.0, "5:41 /km", null], ["2027-03-27", null, null, null, null, null, null, "6 km EF", 6.0, "EF · FC ≤ 145", null], ["2027-03-28", null, null, null, null, null, null, "18 km EF, 3 derniers km à 6:00-6:10", 18.0, "EF · FC ≤ 145", null], ["2027-03-30", null, null, null, null, null, null, "6 km EF + 6 accélérations de 20 s", 6.0, "EF · FC ≤ 145", null], ["2027-04-01", null, null, null, null, null, null, "6 km EF dont 4 x 1 min allure semi", 6.0, "EF · FC ≤ 145", null], ["2027-04-03", null, null, null, null, null, null, "TEST 10 km chrono (objectif 56:30)", 13.0, "À fond", null], ["2027-04-04", null, null, null, null, null, null, "8 km EF", 8.0, "EF · FC ≤ 145", null], ["2027-04-06", null, null, null, null, null, null, "8 x (1 min V100 / 1 min trot)", 8.5, "6:00 /km", null], ["2027-04-08", null, null, null, null, null, null, "2 x 3 km allure semi (récup 2 min)", 10.0, "5:41 /km", null], ["2027-04-10", null, null, null, null, null, null, "5 km EF", 5.0, "EF · FC ≤ 145", null], ["2027-04-11", null, null, null, null, null, null, "20 km : 12 EF + 6 allure semi + 2 EF", 20.0, "EF · FC ≤ 145", null], ["2027-04-13", null, null, null, null, null, null, "4 x 1 000 m V95 (récup 2 min)", 8.0, "6:19 /km", null], ["2027-04-15", null, null, null, null, null, null, "8,5 km dont 20 min continues allure semi", 8.5, "5:41 /km", null], ["2027-04-17", null, null, null, null, null, null, "5 km EF", 5.0, "EF · FC ≤ 145", null], ["2027-04-18", null, null, null, null, null, null, "15 km : 3 EF + 2 x 4 km allure semi (récup 3 min) + 3 EF", 15.0, "EF · FC ≤ 145", null], ["2027-04-20", null, null, null, null, null, null, "3 x 1 000 m V95 (récup 2 min)", 7.0, "6:19 /km", null], ["2027-04-22", null, null, null, null, null, null, "7 km dont 3 x 1 km allure semi (récup 1 min 30)", 7.0, "5:41 /km", null], ["2027-04-24", null, null, null, null, null, null, "4 km EF + 4 accélérations", 4.0, "EF · FC ≤ 145", null], ["2027-04-25", null, null, null, null, null, null, "10 km EF", 10.0, "EF · FC ≤ 145", null], ["2027-04-27", null, null, null, null, null, null, "6 km EF dont 4 x 1 min allure semi", 6.0, "EF · FC ≤ 145", null], ["2027-04-29", null, null, null, null, null, null, "5 km EF + 4 accélérations de 20 s", 5.0, "EF · FC ≤ 145", null], ["2027-05-01", null, null, null, null, null, null, "SEMI-MARATHON : objectif moins de 2 h (5:41/km)", 21.1, "5:41 /km", null]], "nut": [["2026-12-14", 2463.0, 56.0, 344.0, 95.0, 101.05, "6h45", "Repos"], ["2026-12-15", 2110.0, 159.0, 186.0, 76.0, 101.05, "7h00", "Séance qualité"], ["2026-12-16", 2080.0, 174.0, 184.0, 67.0, 100.3, "6h50", "Muscu / repos actif"], ["2026-12-17", 2617.0, 115.0, 380.0, 67.0, 99.8, "7h30", "Séance qualité"]], "salle": [["2026-10-06", "Développé couché (barre)", 40.0, 8.0, 60.0, 8.0, 70.0, 8.0, null, null, null, null], ["2026-10-06", "Tirage vertical", 32.0, 8.0, 36.0, 8.0, 36.0, 8.0, null, null, null, null], ["2026-10-06", "Presse à cuisses", 75.0, 8.0, 75.0, 8.0, 75.0, 8.0, null, null, null, null], ["2026-10-06", "Leg curl poulie basse", 18.0, 8.0, null, 8.0, null, 8.0, null, null, null, null], ["2026-10-13", "Développé couché (barre)", 45.0, 8.0, 65.0, 8.0, 75.0, 8.0, null, null, null, null], ["2026-10-13", "Tirage vertical", 36.0, 8.0, 41.0, 8.0, null, 8.0, null, null, null, null], ["2026-10-13", "Leg curl poulie basse", 23.0, 8.0, null, 8.0, null, 8.0, null, null, null, null], ["2026-10-13", "Presse à cuisses", 86.0, 8.0, 86.0, 8.0, 86.0, 8.0, null, null, null, null], ["2026-10-15", "Fente bulgare", 5.0, 8.0, null, 8.0, null, 8.0, null, null, null, null], ["2026-10-15", "Développé militaire (haltere)", 8.0, 8.0, 10.0, 8.0, null, 8.0, null, null, null, null], ["2026-10-15", "Rowing banc", 8.0, 8.0, 10.0, 8.0, null, 8.0, null, null, null, null], ["2026-10-15", "Molet presse", 10.0, 8.0, null, 8.0, null, 8.0, null, null, null, null], ["2026-10-19", "Presse à cuisses", 86.0, 15.0, null, 15.0, null, 15.0, null, null, 6.0, null], ["2026-10-19", "Développé couché (barre)", 45.0, 8.0, 65.0, 10.0, 75.0, 9.0, null, null, 5.0, null], ["2026-10-19", "Tirage vertical", 36.0, 10.0, 41.0, 10.0, null, 10.0, null, null, 6.0, null], ["2026-10-19", "Leg curl", 9.0, 15.0, 14.0, 15.0, null, 14.0, null, null, null, null], ["2026-10-22", "Fente bulgare", 5.0, 11.0, null, 11.0, null, 11.0, null, null, null, null], ["2026-10-22", "Développé militaire (haltere)", 10.0, 14.0, null, 13.0, null, 12.0, null, null, null, null], ["2026-10-22", "Rowing banc", 10.0, 15.0, null, 14.0, null, 15.0, null, null, null, null], ["2026-10-22", "Molet presse", 10.0, 12.0, null, 10.0, null, 10.0, null, null, null, null], ["2026-10-25", "Tirage vertical", 41.0, 11.0, null, 11.0, null, null, null, null, null, null], ["2026-10-25", "Développé incliné Smith ", 41.0, 8.0, null, 11.0, null, 11.0, null, null, null, null], ["2026-10-25", "Tirage horizontal", 36.0, 14.0, 41.0, 12.0, null, 11.0, null, null, null, null], ["2026-10-25", "Leg extension", 32.0, 10.0, 36.0, 9.0, null, 9.0, null, null, null, null], ["2026-10-25", "Face-pull à la poulie", 23.0, 16.0, 27.0, 16.0, 32.0, 16.0, null, null, null, null], ["2026-10-27", "Presse à cuisses", 52.0, 11.0, 97.0, 8.0, null, 10.0, null, 11.0, 5.0, null], ["2026-10-27", "Développé couché (barre)", 50.0, 15.0, 75.0, 9.0, 70.0, 8.0, null, 5.0, 8.0, null], ["2026-10-27", "Tirage vertical", 36.0, 9.0, 41.0, 10.0, null, 10.0, null, 10.0, null, null], ["2026-10-27", "Leg curl poulie basse", 23.0, 9.0, null, 10.0, null, 11.0, null, null, null, null], ["2026-10-29", "Fente bulgare", 5.0, 12.0, null, 12.0, null, 12.0, null, null, null, null], ["2026-10-29", "Développé militaire (haltere)", 10.0, 10.0, 12.5, 8.0, null, 8.0, null, 9.0, null, null], ["2026-10-29", "Rowing banc", 10.0, 12.0, 10.0, 13.0, null, 14.0, 12.5, 8.0, null, null], ["2026-10-29", "Molet presse", 10.0, 11.0, null, 11.0, null, 12.0, null, null, null, null], ["2026-11-01", "Tirage vertical", 36.0, 13.0, 41.0, 11.0, null, 11.0, null, null, null, null], ["2026-11-01", "Développé incliné Smith ", 41.0, 9.0, null, 14.0, 46.0, 10.0, null, null, null, null], ["2026-11-01", "Tirage horizontal", 36.0, 11.0, null, 14.0, 41.0, 12.0, null, null, null, null], ["2026-11-01", "Leg extension", 36.0, 10.0, null, 10.0, null, 10.0, null, null, null, null], ["2026-11-01", "Face-pull à la poulie", 36.0, 8.0, null, 8.0, null, 9.0, null, null, null, null], ["2026-11-03", "Leg curl", 27.0, 10.0, null, 10.0, null, 10.0, null, null, null, null], ["2026-11-03", "Presse à cuisses", 86.0, 12.0, 97.0, 13.0, 109.0, 12.0, 154.0, 3.0, null, null], ["2026-11-03", "Développé couché (barre)", 60.0, 11.0, 80.0, 9.0, 75.0, 6.0, 60.0, 7.0, null, null], ["2026-11-03", "Tirage vertical", 41.0, 12.0, 41.0, 12.0, 50.0, 8.0, null, null, null, null], ["2026-11-05", "Fente bulgare", 5.0, 13.0, null, 13.0, null, 8.0, null, null, null, null], ["2026-11-05", "Développé militaire (haltere)", 12.5, 9.0, null, 10.0, null, 10.0, null, null, null, null], ["2026-11-05", "Rowing banc", 12.5, 9.0, null, 10.0, null, 10.0, null, null, null, null], ["2026-11-05", "Molet presse", 10.0, 12.0, null, 12.0, null, 12.0, null, null, null, null], ["2026-11-07", "Tirage vertical", 43.5, 9.0, null, 10.0, 50.0, 9.0, null, null, null, null], ["2026-11-07", "Tirage horizontal", 36.0, 13.0, 38.5, 9.0, 43.5, 9.0, null, null, null, null], ["2026-11-07", "Leg extension", 36.0, 11.0, null, 11.0, null, 11.0, null, null, null, null], ["2026-11-07", "Développé incliné Smith ", 41.0, 11.0, 43.5, 10.0, 46.0, 11.0, null, null, null, null], ["2026-11-07", "Face-pull à la poulie", 36.0, 10.0, null, 10.0, null, 10.0, null, null, null, null], ["2026-11-10", "Presse à cuisses", 86.0, 14.0, 97.0, 12.0, 109.0, 14.0, null, null, null, null], ["2026-11-10", "Développé couché (barre)", 60.0, 11.0, 80.0, 10.0, 70.0, 9.0, null, null, null, null], ["2026-11-10", "Tirage vertical", 43.5, 10.0, null, 12.0, 50.0, 10.0, null, null, null, null], ["2026-11-10", "Leg curl", 27.0, 11.0, null, 11.0, null, 11.0, null, null, null, null], ["2026-11-13", "Fente bulgare", 5.0, 14.0, null, 14.0, null, null, null, null, null, null], ["2026-11-13", "Développé militaire (haltere)", 12.5, 11.0, 15.0, 10.0, null, 10.0, null, null, null, null], ["2026-11-13", "Rowing banc", 12.5, 11.0, null, 11.0, null, 11.0, null, null, null, null], ["2026-11-13", "Molet presse", 10.0, 12.0, null, 13.0, null, 12.0, null, null, null, null], ["2026-11-15", "Tirage vertical", 43.5, 11.0, 45.0, 9.0, 50.0, 11.0, null, null, null, null], ["2026-11-15", "Développé incliné Smith ", 41.0, 12.0, 43.5, 10.0, 46.0, 12.0, null, null, null, null], ["2026-11-15", "Tirage horizontal", 38.5, 10.0, null, 11.0, 43.5, 12.0, null, null, null, null], ["2026-11-15", "Face-pull à la poulie", 36.0, 12.0, null, 11.0, null, 11.0, null, null, null, null], ["2026-11-19", "Développé couché (barre)", 50.0, 12.0, 70.0, 12.0, 82.5, 6.0, 50.0, 8.0, null, null], ["2026-11-19", "Tirage horizontal", 38.5, 11.0, null, 12.0, 45.0, 8.0, null, null, null, null], ["2026-11-19", "Tirage vertical", 43.5, 12.0, 45.0, 10.0, 50.0, 11.0, null, null, null, null], ["2026-11-19", "Extensions triceps poulie", 18.0, 12.0, null, 10.0, null, 8.0, null, null, null, null], ["2026-11-21", "Développé militaire (haltere)", 9.0, 13.0, null, 11.0, null, 10.0, null, null, null, null], ["2026-11-21", "Tirage horizontal", 23.0, 13.0, null, 13.0, 27.0, 13.0, null, null, null, null], ["2026-11-21", "Élévations latérales", 6.0, 9.0, 5.0, 12.0, 6.0, 10.0, null, null, null, null], ["2026-11-21", "Développé couché (barre)", 40.0, 11.0, null, 11.0, null, 9.0, null, null, null, null], ["2026-11-25", "Presse à cuisses", 86.0, 15.0, 97.0, 14.0, 109.0, 14.0, null, null, null, null], ["2026-11-25", "Développé couché (barre)", 60.0, 11.0, 82.5, 8.0, 70.0, 10.0, null, null, null, null], ["2026-11-25", "Tirage vertical", 46.0, 11.0, null, 12.0, 50.0, 12.0, null, null, null, null], ["2026-11-25", "Leg curl", 27.0, 12.0, null, 12.0, null, 12.0, null, null, null, null], ["2026-11-28", "Fente bulgare", 5.0, 15.0, null, 15.0, null, 11.0, null, null, null, null], ["2026-11-28", "Développé militaire (haltere)", 15.0, 8.0, null, 11.0, null, 10.0, null, null, null, null], ["2026-11-28", "Rowing banc", 12.5, 11.0, null, 12.0, null, 12.0, null, null, null, null], ["2026-11-28", "Molet presse", 10.0, 14.0, null, 13.0, null, 13.0, null, null, null, null], ["2026-12-02", "Presse à cuisses", 75.0, 14.0, 86.0, 12.0, 97.0, null, null, null, null, null], ["2026-12-02", "Développé couché (barre)", 60.0, 11.0, 82.5, 9.0, 72.5, 7.0, null, null, null, null], ["2026-12-02", "Tirage vertical", 45.0, 12.0, 47.5, 10.0, 52.5, 8.0, null, null, null, null], ["2026-12-02", "Leg curl", 27.0, 12.0, null, 12.0, null, 12.0, null, null, null, null], ["2026-12-03", "Extensions triceps poulie", 18.0, 10.0, null, 12.0, null, 9.0, null, null, null, null], ["2026-12-03", "Développé militaire (haltere)", 15.0, 9.0, 17.5, 6.0, null, 6.0, null, null, null, null], ["2026-12-03", "Rowing banc", 12.5, 12.0, 15.0, 9.0, null, 9.0, null, null, null, null], ["2026-12-03", "Curl haltères ", 10.0, 10.0, 12.5, 10.0, 9.0, 12.0, null, null, null, null], ["2026-12-08", "Presse à cuisses", 86.0, 15.0, 109.0, 14.0, 97.0, 14.0, null, null, null, null], ["2026-12-08", "Développé couché (barre)", 60.0, 11.0, 82.5, 9.0, 72.5, 6.0, null, null, null, null], ["2026-12-08", "Tirage vertical", 47.5, 8.0, null, 11.0, 52.5, 8.0, null, null, null, null], ["2026-12-08", "Leg extension", 36.0, 9.0, 32.0, 8.0, 27.0, 8.0, null, null, null, null], ["2026-12-10", "Squat guidé ", 30.0, 7.0, 30.0, 7.0, null, null, null, null, null, null], ["2026-12-10", "Développé militaire (haltere)", 15.0, 10.0, 17.5, 8.0, null, 8.0, null, null, null, null], ["2026-12-10", "Rowing banc", 15.0, 9.0, 15.0, 10.0, null, 10.0, null, null, null, null], ["2026-12-10", "Molet presse", 10.0, 15.0, null, 14.0, null, 14.0, null, null, null, null], ["2026-12-15", "Presse à cuisses", 86.0, 7.0, 63.0, 10.0, null, null, null, null, null, null], ["2026-12-15", "Tirage vertical", 45.0, 11.0, 47.5, 11.0, 50.0, 5.0, null, null, null, null]], "prog": [[1.0, "Presse à cuisses", 3.0, 10.0, 12.0, 97.0, "Charge figée 86-97 kg, pas de série à 109 kg et plus."], [1.0, "Leg curl", 3.0, 10.0, 12.0, 27.0, "Descente lente et contrôlée."], [1.0, "Molet presse", 3.0, 12.0, 15.0, 10.0, "Tempo lent, pause 1 s en bas (tendon d'Achille)."], [1.0, "Développé couché (barre)", 3.0, 8.0, 10.0, 80.0, "Progression autorisée (72,5-80 kg)."], [1.0, "Tirage vertical", 3.0, 10.0, 12.0, 50.0, "Progression autorisée (47,5-50 kg)."], [2.0, "Développé incliné Smith", 3.0, 10.0, 12.0, 46.0, "Progression autorisée (43,5-46 kg)."], [2.0, "Tirage horizontal", 3.0, 10.0, 12.0, 43.5, "Vérifie ta saisie du 21/11 (23-27 kg) avant de te caler."], [2.0, "Développé militaire (haltere)", 3.0, 8.0, 10.0, 17.5, "Charge d'UNE haltère."], [2.0, "Rowing banc", 3.0, 10.0, 12.0, 15.0, "Progression autorisée."], [2.0, "Face-pull à la poulie", 3.0, 12.0, 15.0, 36.0, "Posture et épaules."], [2.0, "Extensions triceps poulie", 2.0, 10.0, 12.0, 18.0, "En superset avec le curl."], [2.0, "Curl haltères", 2.0, 10.0, 12.0, 12.5, "En superset avec les triceps."], [2.0, "Gainage (planche, reps = secondes)", 3.0, 40.0, 40.0, 0.0, "Planche + planche latérale."], [3.0, "Squat guidé", 2.0, 8.0, 10.0, 30.0, "Très léger. Jusqu'à la S12 incluse."], [3.0, "Leg extension", 2.0, 12.0, 12.0, 32.0, "Léger. Jusqu'à la S12 incluse."], [3.0, "Développé couché (barre)", 2.0, 10.0, 10.0, 65.0, "Rappel technique."], [3.0, "Tirage vertical", 2.0, 10.0, 12.0, 45.0, "Rappel dos."], [3.0, "Élévations latérales", 2.0, 12.0, 15.0, 6.0, "Épaules."], [3.0, "Crunch poulie", 2.0, 15.0, 15.0, 20.0, "Sangle abdominale."]], "exo": [["Exercice", "Groupe musculaire", "Incrément (kg)"], ["Développé couché (barre)", "Pectoraux", 2.5], ["Développé militaire (haltere)", "Épaules", 2.5], ["Extensions triceps poulie", "Triceps", 2.5], ["Tractions lestées", "Dos", 2.5], ["Rowing barre", "Dos", 2.5], ["Curl barre EZ", "Biceps", 2.5], ["Squat (barre)", "Quadriceps", 2.5], ["Presse à cuisses", "Quadriceps", 5.0], ["Soulevé de terre", "Ischios/Fessiers", 5.0], ["Hip thrust", "Ischios/Fessiers", 5.0], ["Développé incliné Smith", "Pectoraux", 2.0], ["Élévations latérales", "Épaules", 1.0], ["Rowing haltère unilatéral", "Dos", 2.0], ["Leg curl", "Ischios/Fessiers", 2.5], ["Dips lestés", "Triceps", 2.5], ["Crunch poulie", "Abdos", 2.5], ["Tirage vertical", "Dos", 2.5], ["Fente bulgare", "Ischios/Fessiers", 1.5], ["Molet presse", "Molet", 2.5], ["Leg curl poulie basse", "Ischios/Fessiers", 2.5], ["Rowing banc", "Dos", 2.0], ["Tirage horizontal", "Dos", 2.5], ["Leg extension", "Quadriceps", 2.5], ["Face-pull à la poulie", "Épaules", 2.0], ["Curl haltères", "Biceps", 2.5], ["Squat guidé", "Quadriceps", 2.5]]};
+const START='2026-12-14',K5='arthur_sub2h_v5';
+const iso2=d=>{const x=new Date(d);return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0')};
+let TODAY=iso2(new Date());const Dt=s=>new Date(s+'T12:00');
+const addD=(s,n)=>{const d=Dt(s);d.setDate(d.getDate()+n);return iso2(d)};
+const wkOf=d=>Math.floor((Dt(d)-Dt(START))/6048e5)+1;
+const JS=['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'],JL=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+const lab=d=>`${JS[Dt(d).getDay()]} ${d.slice(8)}/${d.slice(5,7)}`;
+const lg=d=>Dt(d).toLocaleDateString('fr-FR',{weekday:'long',day:'numeric',month:'long'});
+const esc2=v=>String(v??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nm=v=>v===null||v===undefined||v===''?null:+v;
+const ADJ={'Sortie longue':300,'Séance qualité':150,'Footing facile':0,'Muscu / repos actif':-100,'Repos':-250,'Jour de course':300};
+const BASE=2300,PRO=162,LIP=66;
+const fmtDur=x=>{if(x==null)return'';const m=Math.floor(x);return m+':'+String(Math.round((x-m)*100)).padStart(2,'0')};
+const durMin=s=>{if(!s)return 0;const p=String(s).split(':');return +p[0]+(+p[1]||0)/60};
+const paceOf=(dur,km)=>{if(!dur||!km)return'—';const p=durMin(dur)/km;return Math.floor(p)+':'+String(Math.round((p%1)*60)%60).padStart(2,'0')+' /km'};
+const cur=()=>Math.max(1,Math.min(20,wkOf(TODAY)));
+const CLS='w-full bg-[#0F121D] border border-borderSubtle rounded-xl px-3.5 py-2 text-sm focus:outline-none focus:border-accentBlue';
+const BTN='px-3 py-1.5 rounded-lg text-xs font-medium transition ';
+const B1=BTN+'bg-accentBlue hover:bg-blue-600 text-white',B2=BTN+'bg-[#23293F] hover:bg-[#2d3552] text-slate-200',B3=BTN+'bg-rose-500/20 text-rose-300 hover:bg-rose-500/30',BG=BTN+'bg-accentGreen text-[#0F121D] hover:bg-emerald-500';
+let SES=null;
+let restTimerHandle=null;
+/* ---------- état ---------- */
+function buildState(base,importExcelNutrition=false){
+ const s=JSON.parse(JSON.stringify(base)),oc=s.courses||[];
+ s.simulatedDate=s.simulatedDate||null;
+ s.courses=SEED2.course.map((r,i)=>{const o=oc.find(c=>c.date===r[0]);const done=o?o.status==='done':r[1]==='Oui';
+  return{id:i+1,week:'S'+wkOf(r[0]),date:r[0],title:o?o.title:r[7],plannedKm:r[8],allure:r[9]||'',km:o?o.km:(done?r[2]:null),dur:o?o.dur:(done?fmtDur(r[3]):''),fc:o?o.fc:(done?r[6]:null),status:done?'done':'todo',note:o?o.note:(r[10]||'')}});
+ oc.forEach(o=>{if(!s.courses.some(c=>c.date===o.date))s.courses.push({...o,week:'S'+wkOf(o.date),allure:''})});
+ s.courses.sort((a,b)=>a.date.localeCompare(b.date));s.courses.forEach((c,i)=>c.id=i+1);
+ s.nutrition.forEach((n,i)=>{if(!n.date)n.date=addD(START,i)});
+ if(importExcelNutrition){
+  const nut=new Map(SEED2.nut.map(r=>[r[0],r]));
+  s.nutrition=s.nutrition.map(n=>{const r=nut.get(n.date);return r?{...n,kcal:r[1],prot:r[2],gluc:r[3],lip:r[4],weight:r[5],sleep:r[6],type:r[7]}:n});
+ }
+ const g=new Map();SEED2.prog.forEach(r=>{if(!g.has(r[0]))g.set(r[0],{id:'t'+r[0],name:'Séance '+r[0],dow:{1:2,2:3,3:5}[r[0]],exos:[]});g.get(r[0]).exos.push({ex:r[1],s:r[2],rmin:r[3],rmax:r[4],kg:r[5],note:r[6],upto:20})});
+ s.gymTpls=[...g.values()];
+ s.gymLog=SEED2.salle.map((r,i)=>{let k=null;const sets=[];for(let j=0;j<4;j++){if(r[2+j*2]!=null)k=r[2+j*2];if(r[3+j*2]!=null)sets.push([k,r[3+j*2]])}return{id:'g'+i,date:r[0],ex:r[1],sets}});
+ return s}
+(function(){
+ const sv=localStorage.getItem(K5);
+ if(sv){
+  try{state=JSON.parse(sv)}
+  catch(error){console.error('Les données RunFuel sauvegardées sont illisibles.',error);showToast('Les données sauvegardées sont illisibles ; restauration des valeurs Excel.');state=buildState(state,!legacyStateFound)}
+ }else state=buildState(state,!legacyStateFound);
+ const simulated=state.simulatedDate;
+ TODAY=simulated&&/^\d{4}-\d{2}-\d{2}$/.test(simulated)&&iso2(Dt(simulated))===simulated?simulated:iso2(new Date());
+ const savedSession=state.activeSession;
+ if(savedSession&&Array.isArray(savedSession.exos)){
+  SES={...savedSession,index:Number.isInteger(savedSession.index)?savedSession.index:0};
+  SES.index=Math.max(0,Math.min(SES.index,Math.max(0,SES.exos.length-1)));
+ }
+})();
+function saveState(){if(SES)state.activeSession=JSON.parse(JSON.stringify(SES));else delete state.activeSession;localStorage.setItem(K5,JSON.stringify(state))}
+function resetData(){if(!confirm('Revenir aux données de ton Excel ? Tes saisies seront perdues.'))return;state=buildState(DEFAULT_STATE,true);TODAY=iso2(new Date());SES=null;saveState();refreshAll();showToast('Données réinitialisées aux valeurs Excel d’origine.')}
+function commit(msg){saveState();refreshAll();if(msg)showToast(msg)}
+/* ---------- calculs ---------- */
+function gymFor(d){const w=wkOf(d);if(w<1||w>=20)return null;const t=state.gymTpls.find(t=>t.dow!=null&&t.dow!==''&&+t.dow===Dt(d).getDay());if(!t)return null;if(/3$/.test(t.name)&&w%4===0)return null;const ex=t.exos.filter(e=>(e.upto||99)>=w);return ex.length?{...t,exos:ex}:null}
+function dayType(d){const r=state.courses.find(c=>c.date===d);if(r){if(d==='2027-05-01')return'Jour de course';if(r.plannedKm>=10)return'Sortie longue';if(/\d\s*[x×]\s*\d|VMA|seuil|test|chrono/i.test(r.title))return'Séance qualité';return'Footing facile'}return gymFor(d)?'Muscu / repos actif':'Repos'}
+function ensureDay(d){let n=state.nutrition.find(x=>x.date===d);if(!n){const t=dayType(d);n={date:d,day:lab(d),type:t,kcal:null,obj:BASE+(ADJ[t]??0),prot:null,gluc:null,lip:null,weight:null,sleep:'',note:''};state.nutrition.push(n);state.nutrition.sort((a,b)=>a.date.localeCompare(b.date))}return n}
+function ensureWeek(){const m=addD(START,(cur()-1)*7);for(let i=0;i<7;i++){const d=addD(m,i);if(d<='2027-05-01')ensureDay(d)}}
+const weekNut=()=>state.nutrition.filter(n=>wkOf(n.date)===cur());
+const lastPerf=(ex,b)=>state.gymLog.filter(e=>e.ex===ex&&e.date<(b||'9')).sort((a,b)=>b.date.localeCompare(a.date))[0];
+const setsTxt=s=>s.map(x=>x[1]+'×'+(x[0]??'?')).join(' · ');
+const sumKm=l=>l.reduce((a,c)=>a+(+c.km||0),0);
+function gymMetrics(){
+ let volume=0,records=0;const best=new Map();
+ [...state.gymLog].sort((a,b)=>a.date.localeCompare(b.date)).forEach(entry=>{
+  const valid=entry.sets.filter(([kg,reps])=>Number(kg)>0&&Number(reps)>0);
+  valid.forEach(([kg,reps])=>volume+=Number(kg)*Number(reps));
+  if(!valid.length)return;
+  const estimate=Math.max(...valid.map(([kg,reps])=>Number(kg)*(1+Number(reps)/30))),previous=best.get(entry.ex);
+  if(previous!==undefined&&estimate>previous)records++;
+  best.set(entry.ex,Math.max(previous||0,estimate));
+ });
+ return{volume,records}
+}
+/* ---------- fenêtre générique ---------- */
+function GM(html){let m=document.getElementById('gm');if(!m){m=document.createElement('div');m.id='gm';m.className='fixed inset-0 z-[60] bg-black/70 backdrop-blur-sm hidden items-end sm:items-center justify-center p-0 sm:p-4';document.body.append(m)}
+ m.innerHTML=`<div class="bg-bgCard border border-borderSubtle rounded-t-2xl sm:rounded-2xl p-6 w-full max-w-md max-h-[90vh] overflow-y-auto">${html}</div>`;m.classList.remove('hidden');m.classList.add('flex');m.onclick=e=>{if(e.target===m)closeG()}}
+function closeG(){const m=document.getElementById('gm');if(m){m.classList.add('hidden');m.classList.remove('flex')}}
+function G(title,fields,val,onSave,onDel){
+ GM(`<h3 class="text-lg font-bold mb-4">${title}</h3><form id="gf" class="space-y-3">${fields.map(f=>`<label class="block text-xs text-slate-400">${f.l}${f.t==='select'?`<select name="${f.k}" class="${CLS} mt-1">${f.o.map(o=>`<option ${o==val[f.k]?'selected':''}>${esc2(o)}</option>`).join('')}</select>`:f.t==='area'?`<textarea name="${f.k}" rows="2" class="${CLS} mt-1">${esc2(val[f.k])}</textarea>`:`<input name="${f.k}" type="${f.t||'text'}" step="any" value="${esc2(val[f.k])}" ${f.list?`list="${f.list}"`:''} class="${CLS} mt-1">`}</label>`).join('')}<div class="flex gap-2 pt-2"><button class="${B1} !px-4 !py-2">Enregistrer</button>${onDel?`<button type="button" id="gd" class="${B3} !px-4 !py-2">Supprimer</button>`:''}<button type="button" onclick="closeG()" class="${B2} !px-4 !py-2">Annuler</button></div></form>`);
+ if(onDel)document.getElementById('gd').onclick=()=>{if(confirm('Supprimer définitivement ?')){closeG();onDel()}};
+ document.getElementById('gf').onsubmit=e=>{e.preventDefault();const fd=new FormData(e.target),o={};fields.forEach(f=>{const v=fd.get(f.k);o[f.k]=f.t==='number'?nm(v):v});if(onSave(o)!==false)closeG()}}
+/* ---------- course ---------- */
+const CF=[{k:'date',l:'Date',t:'date'},{k:'title',l:'Séance'},{k:'plannedKm',l:'km prévus',t:'number'},{k:'allure',l:'Allure cible'},{k:'status',l:'Statut',t:'select',o:['Prévu','Fait']},{k:'km',l:'km réels',t:'number'},{k:'dur',l:'Durée (mm:ss, ex. 45:25)'},{k:'fc',l:'FC moyenne',t:'number'},{k:'note',l:'Notes',t:'area'}];
+function editCourse(id,validate){
+ const c=state.courses.find(x=>x.id===id)||{date:TODAY,title:'',plannedKm:null,allure:'EF · FC ≤ 145',status:'todo'};
+ const v={...c,status:validate||c.status==='done'?'Fait':'Prévu'};if(validate&&c.km==null)v.km=c.plannedKm;
+ G(validate?'Valider la sortie':id?'Modifier la sortie':'Nouvelle sortie',CF,v,o=>{o.status=o.status==='Fait'?'done':'todo';o.week='S'+wkOf(o.date);if(c.id)Object.assign(c,o);else state.courses.push({id:Date.now(),...o});state.courses.sort((a,b)=>a.date.localeCompare(b.date));commit('Sortie enregistrée')},c.id?()=>{state.courses=state.courses.filter(x=>x.id!==id);commit('Sortie supprimée')}:null)}
+function markCourseDone(id){editCourse(id,true)}
+/* ---------- nutrition / poids ---------- */
+const NF=[{k:'date',l:'Date',t:'date'},{k:'type',l:'Type de jour',t:'select',o:[...Object.keys(ADJ)]},{k:'kcal',l:'Calories consommées',t:'number'},{k:'obj',l:'Objectif kcal',t:'number'},{k:'prot',l:'Protéines (g)',t:'number'},{k:'gluc',l:'Glucides (g)',t:'number'},{k:'lip',l:'Lipides (g)',t:'number'},{k:'weight',l:'Poids (kg)',t:'number'},{k:'sleep',l:'Sommeil (ex. 7h15)'},{k:'note',l:'Notes'}];
+function editDay(d){const exists=state.nutrition.find(x=>x.date===d);const n=exists||{date:d,type:dayType(d),obj:BASE+(ADJ[dayType(d)]??0)};
+ G(exists?'Modifier la journée':'Ajouter une journée',NF,n,o=>{if(state.nutrition.some(x=>x!==exists&&x.date===o.date)){showToast('Une journée existe déjà à cette date.');return false}const t=exists||ensureDay(o.date);Object.assign(t,o,{day:lab(o.date)});commit('Journée enregistrée')},exists?()=>{state.nutrition=state.nutrition.filter(x=>x!==exists);commit('Journée supprimée')}:null)}
+function addMeal(){G('Ajouter un repas à aujourd’hui',[{k:'kcal',l:'Calories',t:'number'},{k:'prot',l:'Protéines (g)',t:'number'},{k:'gluc',l:'Glucides (g)',t:'number'},{k:'lip',l:'Lipides (g)',t:'number'}],{},o=>{const n=ensureDay(TODAY);['kcal','prot','gluc','lip'].forEach(k=>n[k]=(n[k]||0)+(o[k]||0));commit('Repas ajouté')})}
+function quickW(){const n=ensureDay(TODAY);G('Poids et sommeil du jour',[{k:'weight',l:'Poids (kg)',t:'number'},{k:'sleep',l:'Sommeil (ex. 7h15)'}],n,o=>{n.weight=o.weight;n.sleep=o.sleep;commit('Enregistré')})}
+function openModal(t){if(t==='course')return editCourse();if(t==='nutrition')return editDay(TODAY);
+ GM(`<h3 class="text-lg font-bold mb-4">Que veux-tu ajouter ?</h3><div class="grid gap-2">${[['🏃 Une sortie','editCourse()'],['🍽️ Un repas','addMeal()'],['⚖️ Mon poids','quickW()'],['📅 Une journée nutrition','editDay(TODAY)'],['🏋️ Une séance de salle',"startSes(null)"],['➕ Créer un modèle de séance','editTpl()']].map(a=>`<button onclick="closeG();${a[1]}" class="${B2} !py-3 text-left !text-sm">${a[0]}</button>`).join('')}</div>`)}
+/* ---------- salle ---------- */
+function startSes(tid,date){if(SES){showToast('Une séance est déjà en cours. Termine-la ou reprends-la avant d’en démarrer une autre.');return}const t=state.gymTpls.find(x=>x.id===tid);date=date||TODAY;const g=t?gymFor(date):null;const exos=(g&&g.id===tid?g.exos:t?t.exos:[]).map(e=>({...e}));SES={tid,date,name:t?t.name:'Séance libre',exos,index:0};saveState();switchTab('salle');renderSalle()}
+function syncSes(){if(!SES)return;const d=document.getElementById('sd');if(d)SES.date=d.value;const e=SES.exos[SES.index];if(e){e.rows=Array.from({length:Math.max(1,Number(e.s)||3)},(_,j)=>{const k=document.getElementById(`k${SES.index}_${j}`),r=document.getElementById(`r${SES.index}_${j}`);return k&&r?[k.value,r.value]:e.rows?.[j]||['','']})}saveState()}
+function addSesEx(){syncSes();G('Ajouter un exercice',[{k:'ex',l:'Exercice',list:'exl'},{k:'s',l:'Séries',t:'number'}],{s:3},o=>{if(!o.ex)return;const l=lastPerf(o.ex);SES.exos.push({ex:o.ex,s:Math.max(1,Math.min(20,Number(o.s)||3)),kg:l?l.sets[0][0]:null,rows:[]});SES.index=SES.exos.length-1;saveState();renderSalle()})}
+function delSesEx(i){syncSes();SES.exos.splice(i,1);SES.index=Math.max(0,Math.min(SES.index,SES.exos.length-1));saveState();renderSalle()}
+function changeSesEx(offset){syncSes();if(!SES.exos.length)return;SES.index=Math.max(0,Math.min(SES.exos.length-1,SES.index+offset));saveState();renderSalle()}
+function addSesSet(){syncSes();const e=SES.exos[SES.index];if(!e)return;const count=Math.max(1,Number(e.s)||3);if(count>=20){showToast('Maximum de 20 séries par exercice.');return}e.s=count+1;saveState();renderSalle()}
+function stopRestTimer(){if(restTimerHandle){clearInterval(restTimerHandle);restTimerHandle=null}}
+function startRestTimer(seconds){stopRestTimer();let left=seconds;const update=()=>{const el=document.getElementById('rest-timer-label');if(el)el.textContent=left>0?`Repos · ${Math.floor(left/60)}:${String(left%60).padStart(2,'0')}`:'Repos terminé';if(left<=0){stopRestTimer();return}left--};update();restTimerHandle=setInterval(update,1000)}
+function cancelSes(){if(!SES)return;if(!confirm('Abandonner la séance et supprimer les saisies en cours ?'))return;stopRestTimer();SES=null;saveState();renderSalle()}
+function finishSes(){syncSes();if(!SES.exos.length){showToast('Ajoute au moins un exercice avant d’enregistrer la séance.');return}let n=0;for(let i=0;i<SES.exos.length;i++){const e=SES.exos[i],rows=e.rows||[],partial=rows.some(([kg,reps])=>(kg!==''||reps!=='')&&(kg===''||reps===''||!Number.isFinite(Number(kg))||!Number.isFinite(Number(reps))||Number(reps)<=0));if(partial){SES.index=i;saveState();renderSalle();showToast(`Complète la charge et les répétitions de ${e.ex}.`);return}const sets=rows.filter(([kg,reps])=>kg!==''&&reps!=='').map(([kg,reps])=>[nm(kg),Number(reps)]);if(sets.length){state.gymLog.push({id:'g'+Date.now()+n,date:SES.date,ex:e.ex,sets});n++}}if(!n){showToast('Saisis au moins une série complète avant d’enregistrer.');return}stopRestTimer();SES=null;commit(`Séance enregistrée (${n} exercice${n>1?'s':''})`)}
+const EF=[{k:'ex',l:'Exercice',list:'exl'},{k:'s',l:'Séries',t:'number'},{k:'rmin',l:'Reps min',t:'number'},{k:'rmax',l:'Reps max',t:'number'},{k:'kg',l:'Charge de départ (kg)',t:'number'},{k:'upto',l:'Jusqu’à la semaine',t:'number'},{k:'note',l:'Consigne',t:'area'}];
+function editEx(tid,i){const t=state.gymTpls.find(x=>x.id===tid);const e=i==null?{s:3,upto:20}:t.exos[i];G(i==null?'Ajouter un exercice':'Modifier l’exercice',EF,e,o=>{if(i==null)t.exos.push(o);else Object.assign(e,o);commit('Modèle mis à jour')},i==null?null:()=>{t.exos.splice(i,1);commit('Exercice supprimé')})}
+function editTpl(tid){const t=state.gymTpls.find(x=>x.id===tid)||{name:'',dow:''};G(tid?'Modifier la séance':'Créer une séance',[{k:'name',l:'Nom de la séance'},{k:'dow',l:'Jour habituel',t:'select',o:['(aucun)','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi','Dimanche']}],{name:t.name,dow:t.dow===''||t.dow==null?'(aucun)':JL[t.dow]},o=>{const d=o.dow==='(aucun)'?'':JL.indexOf(o.dow);if(tid){t.name=o.name;t.dow=d}else{const n={id:'t'+Date.now(),name:o.name||'Nouvelle séance',dow:d,exos:[]};state.gymTpls.push(n);commit('Séance créée : ajoute maintenant ses exercices');return}commit('Séance enregistrée')},tid?()=>{state.gymTpls=state.gymTpls.filter(x=>x.id!==tid);commit('Séance supprimée')}:null)}
+function editLog(id){const e=state.gymLog.find(x=>x.id===id);const v={date:e.date,ex:e.ex};const f=[{k:'date',l:'Date',t:'date'},{k:'ex',l:'Exercice',list:'exl'}];for(let i=0;i<4;i++){v['k'+i]=e.sets[i]?.[0];v['r'+i]=e.sets[i]?.[1];f.push({k:'k'+i,l:'S'+(i+1)+' charge (kg)',t:'number'},{k:'r'+i,l:'S'+(i+1)+' reps',t:'number'})}
+ G('Modifier l’exercice',f,v,o=>{e.date=o.date;e.ex=o.ex;e.sets=[0,1,2,3].filter(i=>o['r'+i]).map(i=>[o['k'+i],o['r'+i]]);commit('Modifié')},()=>{state.gymLog=state.gymLog.filter(x=>x.id!==id);commit('Supprimé')})}
+function renderSalle(){
+ const box=document.getElementById('salle-exercises-list');box.className='grid grid-cols-1 md:grid-cols-3 gap-4';
+ const metrics=gymMetrics();
+ document.getElementById('salle-kpi-volume').textContent=(metrics.volume/1000).toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1})+' t';
+ document.getElementById('salle-kpi-pr').textContent=metrics.records.toLocaleString('fr-FR')+' PR';
+ const card='bg-[#0F121D] border border-borderSubtle rounded-2xl p-5';
+ let h=`<datalist id="exl">${[...new Set(state.gymLog.map(e=>e.ex).concat(state.gymTpls.flatMap(t=>t.exos.map(e=>e.ex))))].map(e=>`<option value="${esc2(e)}">`).join('')}</datalist>`;
+ if(SES){
+  const i=SES.index,e=SES.exos[i],progress=SES.exos.length?`${i+1} / ${SES.exos.length}`:'0 exercice';
+  h+=`<section class="${card} md:col-span-3 space-y-4"><div class="flex flex-wrap items-start justify-between gap-3"><div><p class="text-xs uppercase tracking-wide text-accentPurple font-semibold">${esc2(SES.name)} · ${progress}</p><h3 class="text-xl font-bold text-slate-100 mt-1">${e?esc2(e.ex):'Aucun exercice ajouté'}</h3>${e?.note?`<p class="text-sm text-slate-400 mt-1">${esc2(e.note)}</p>`:''}</div><div class="flex flex-wrap gap-2 items-center"><label class="text-xs text-slate-400">Date<input id="sd" type="date" value="${esc2(SES.date)}" onchange="syncSes()" class="${CLS} !w-auto mt-1"></label><button onclick="addSesEx()" class="${B2} !py-2 self-end">+ Exercice</button></div></div>${e?(()=>{const l=lastPerf(e.ex,SES.date),old=e.rows||[],count=Math.max(1,Number(e.s)||3);return`${l?`<p class="text-sm text-accentCyan bg-accentCyan/5 rounded-lg px-3 py-2">Dernière séance : ${setsTxt(l.sets)}</p>`:''}<div class="grid grid-cols-[auto_minmax(0,1fr)_auto_minmax(0,1fr)] gap-2 items-center">${Array.from({length:count},(_,j)=>`<span class="text-sm text-slate-400 whitespace-nowrap">Série ${j+1}</span><input id="k${i}_${j}" type="number" min="0" step="any" inputmode="decimal" placeholder="${l?.sets[j]?.[0]??l?.sets[0]?.[0]??e.kg??'kg'}" value="${old[j]?.[0]??''}" oninput="syncSes()" aria-label="Charge série ${j+1}" class="${CLS} min-w-0 !py-3 text-center !text-base"><span class="text-slate-500">×</span><input id="r${i}_${j}" type="number" min="1" step="1" inputmode="numeric" placeholder="${e.rmin?e.rmin+' reps':'reps'}" value="${old[j]?.[1]??''}" oninput="syncSes()" aria-label="Répétitions série ${j+1}" class="${CLS} min-w-0 !py-3 text-center !text-base">`).join('')}</div><div class="flex flex-wrap items-center gap-2"><button onclick="addSesSet()" class="${B2} !py-2">+ Ajouter une série</button><span class="text-xs text-slate-500 sm:ml-auto">Repos :</span><button onclick="startRestTimer(60)" class="${B2} !py-2">1 min</button><button onclick="startRestTimer(90)" class="${B2} !py-2">1 min 30</button><span id="rest-timer-label" role="status" aria-live="polite" class="text-sm font-semibold text-accentCyan min-w-24">Prêt</span></div><button onclick="delSesEx(${i})" class="${B3} !py-2">Retirer cet exercice</button>`})():`<p class="text-sm text-slate-400">Ajoute un exercice pour commencer ta séance.</p>`}</section><div class="md:col-span-3 sticky bottom-2 z-10 bg-bgCard/95 backdrop-blur border border-borderSubtle rounded-xl p-3 flex flex-wrap items-center justify-between gap-2"><span class="text-xs text-slate-400">${esc2(SES.name)} · ${progress}</span><div class="flex flex-wrap justify-end gap-2"><button onclick="changeSesEx(-1)" ${i<=0?'disabled':''} class="${B2} !py-2">← Précédent</button><button onclick="changeSesEx(1)" ${i>=SES.exos.length-1?'disabled':''} class="${B2} !py-2">Suivant →</button><button onclick="finishSes()" class="${BG} !py-2">Enregistrer</button><button onclick="cancelSes()" class="${B3} !py-2">Abandonner</button></div></div>`}
+ else{const g=gymFor(TODAY);let d=TODAY,gg=g;for(let i=1;!gg&&i<8;i++){d=addD(TODAY,i);gg=gymFor(d)}
+  h+=gg?`<div class="md:col-span-3 flex flex-wrap items-center justify-between gap-2"><p class="text-sm text-slate-300">${d===TODAY?'Aujourd’hui':'Prochaine séance : '+lg(d)} · <b>${esc2(gg.name)}</b></p><button onclick="startSes('${gg.id}','${d}')" class="${B1} !py-2">Démarrer cette séance</button></div>`+gg.exos.map(e=>{const l=lastPerf(e.ex);return`<div class="${card} flex flex-col justify-between gap-3"><div><div class="flex items-center justify-between"><h3 class="font-bold text-slate-100">${esc2(e.ex)}</h3><span class="text-xs px-2 py-0.5 rounded-lg bg-accentPurple/20 text-purple-300">${e.s} × ${e.rmin}${e.rmax&&e.rmax!==e.rmin?'-'+e.rmax:''}</span></div><p class="text-xs text-slate-400 mt-2">${esc2(e.note||'')}</p></div><div class="pt-3 border-t border-borderSubtle flex items-center justify-between text-xs"><span class="text-slate-500">Dernière perf :</span><span class="font-semibold text-accentCyan">${l?setsTxt(l.sets):'—'}</span></div></div>`}).join(''):'<p class="text-sm text-slate-400">Aucune séance prévue cette semaine.</p>';
+  h+=`<div class="md:col-span-3 flex flex-wrap gap-2">${state.gymTpls.map(t=>`<button onclick="startSes('${t.id}')" class="${B2}">Lancer ${esc2(t.name)}</button>`).join('')}<button onclick="startSes(null)" class="${B2}">Séance libre</button></div>`}
+ box.innerHTML=h;
+ const todaysGym=gymFor(TODAY),sessionTitle=document.getElementById('salle-session-title'),sessionSubtitle=document.getElementById('salle-session-subtitle'),sessionStart=document.getElementById('salle-session-start');
+ document.getElementById('salle-kpi-session').textContent=SES?`${SES.name} · en cours`:todaysGym?`${todaysGym.name} (${todaysGym.exos.length} exercices)`:'Repos / aucune séance';
+ sessionTitle.textContent=SES?`${SES.name} · séance en cours`:todaysGym?todaysGym.name:'Aucune séance prévue aujourd’hui';
+ sessionSubtitle.textContent=SES?'Ta séance est sauvegardée automatiquement.':todaysGym?`${lg(TODAY)} · ${todaysGym.exos.length} exercices · séance adaptée à la semaine ${cur()}`:`${lg(TODAY)} · journée de repos prévue par le plan`;
+ sessionStart.textContent=SES?'Séance en cours':todaysGym?'Démarrer la séance':'Séance libre';
+ sessionStart.disabled=Boolean(SES);sessionStart.classList.toggle('opacity-50',Boolean(SES));sessionStart.setAttribute('onclick',todaysGym?`startSes('${todaysGym.id}')`:'startSes(null)');
+ let ex=document.getElementById('salle-extra');if(!ex){ex=document.createElement('div');ex.id='salle-extra';ex.className='space-y-6';document.getElementById('view-salle').append(ex)}
+ const by={};state.gymLog.forEach(e=>(by[e.date]=by[e.date]||[]).push(e));
+ const sec='bg-bgCard border border-borderSubtle rounded-2xl p-5';
+ ex.innerHTML=`<section class="${sec}"><div class="flex items-center justify-between mb-3"><h3 class="text-lg font-semibold">Mes séances</h3><button onclick="editTpl()" class="${B1}">+ Créer une séance</button></div><div class="grid grid-cols-1 lg:grid-cols-3 gap-4">${state.gymTpls.map(t=>`<div class="bg-[#0F121D] border border-borderSubtle rounded-2xl p-4"><div class="flex items-center justify-between mb-2"><b>${esc2(t.name)} <span class="text-xs text-slate-400 font-normal">${t.dow===''||t.dow==null?'':JL[t.dow]}</span></b><span class="flex gap-1"><button onclick="editTpl('${t.id}')" class="${B2}">✎</button><button onclick="editEx('${t.id}')" class="${B2}">+ Exo</button></span></div>${t.exos.map((e,i)=>`<div onclick="editEx('${t.id}',${i})" class="flex justify-between text-xs py-1.5 border-t border-borderSubtle cursor-pointer hover:text-white text-slate-300"><span>${esc2(e.ex)}</span><span class="text-slate-500">${e.s}×${e.rmin}${e.rmax&&e.rmax!==e.rmin?'-'+e.rmax:''} · ${e.kg??'–'} kg</span></div>`).join('')||'<p class="text-xs text-slate-500">Aucun exercice : ajoute-en un.</p>'}</div>`).join('')}</div></section>
+ <section class="${sec}"><h3 class="text-lg font-semibold mb-3">Historique</h3>${Object.keys(by).sort().reverse().slice(0,20).map(d=>`<p class="text-xs font-semibold text-slate-400 mt-3 mb-1">${lg(d)} · volume ${Math.round(by[d].reduce((a,e)=>a+e.sets.reduce((s,x)=>s+(x[0]||0)*x[1],0),0))} kg</p>`+by[d].map(e=>`<div onclick="editLog('${e.id}')" class="flex justify-between text-xs py-1.5 border-t border-borderSubtle cursor-pointer hover:bg-[#1E233A] text-slate-300"><span>${esc2(e.ex)}</span><span class="text-accentCyan">${setsTxt(e.sets)}</span></div>`).join('')).join('')||'<p class="text-xs text-slate-500">Aucune séance enregistrée.</p>'}</section>`;
+}
+/* ---------- tableaux ---------- */
+function renderCourseTable(filter=''){
+ const f=filter.toLowerCase();let lastW=0;
+ document.getElementById('course-table-body').innerHTML=state.courses.filter(c=>c.title.toLowerCase().includes(f)||(c.note||'').toLowerCase().includes(f)).map(c=>{const d=c.status==='done',w=wkOf(c.date),late=!d&&c.date<TODAY;
+  const sep=w!==lastW?`<tr class="course-week-divider"><td colspan="8" class="pt-5 pb-1 text-xs font-bold text-slate-400">Semaine ${w}${w===cur()?' · en cours':''}</td></tr>`:'';lastW=w;
+  return sep+`<tr class="hover:bg-[#1E233A] transition ${c.date===TODAY?'bg-accentBlue/5':''}"><td data-label="Statut" class="py-3 pr-3"><span class="text-[11px] font-medium px-2.5 py-1 rounded-lg ${d?'bg-accentGreen/15 text-accentGreen':late?'bg-rose-500/15 text-rose-300':'bg-accentBlue/15 text-blue-400'}">${d?'Fait':late?'Manquée':c.date===TODAY?'Aujourd’hui':'Prévu'}</span></td><td data-label="${esc2(c.week)} · Date" class="py-3 pr-3 text-xs text-slate-300 whitespace-nowrap">${lab(c.date)}</td><td data-label="Séance" class="py-3 pr-3 font-medium text-slate-100">${esc2(c.title)}<div class="text-[11px] text-slate-500 font-normal">${esc2(c.allure||'')}</div></td><td data-label="Distance" class="py-3 pr-3 font-semibold ${d?'text-accentCyan':'text-slate-400'}">${d&&c.km!=null?c.km+' km':(c.plannedKm??'–')+' km (prév.)'}</td><td data-label="Durée / allure" class="py-3 pr-3 text-xs text-slate-300">${c.dur?c.dur+' · '+paceOf(c.dur,c.km):'—'}</td><td data-label="FC moyenne" class="py-3 pr-3 text-xs text-slate-300">${c.fc?c.fc+' bpm':'—'}</td><td data-label="Notes" class="py-3 pr-3 text-xs text-slate-400">${esc2(c.note)||'—'}</td><td data-label="" class="py-3 text-right whitespace-nowrap">${!d?`<button onclick="editCourse(${c.id},true)" class="${B1}">✓ Fait</button> `:''}<button onclick="editCourse(${c.id})" class="${B2}" title="Modifier">✎</button> <button onclick="editCourse(${c.id})" class="hidden"></button></td></tr>`}).join('')}
+function renderNutritionTable(filter=''){
+ const f=filter.toLowerCase(),th=document.querySelector('#nutrition-table-body').closest('table').querySelector('thead tr');if(th&&!th.dataset.x){th.dataset.x=1;th.insertAdjacentHTML('beforeend','<th class="pb-3 font-medium"></th>')}
+ document.getElementById('nutrition-table-body').innerHTML=[...state.nutrition].sort((a,b)=>b.date.localeCompare(a.date)).filter(n=>(n.day+n.type+(n.note||'')).toLowerCase().includes(f)).map(n=>{const e=n.kcal!=null?n.kcal-n.obj:null;
+  return`<tr class="hover:bg-[#1E233A] transition ${n.date===TODAY?'bg-accentBlue/5':''}"><td data-label="Date" class="py-3 pr-3 font-medium text-slate-200 whitespace-nowrap">${lab(n.date)}</td><td data-label="Type" class="py-3 pr-3 text-xs text-slate-400">${esc2(n.type)}</td><td data-label="Calories / objectif" class="py-3 pr-3 text-xs font-semibold">${n.kcal!=null?`<span class="text-white">${n.kcal}</span>`:'<span class="text-slate-500">—</span>'} / ${n.obj}</td><td data-label="Écart" class="py-3 pr-3 text-xs font-semibold ${e===null?'text-slate-500':e>0?'text-rose-400':'text-accentGreen'}">${e!==null?(e>0?'+':'')+e:'—'}</td><td data-label="P / G / L" class="py-3 pr-3 text-xs text-slate-300">${n.prot!=null?`${n.prot}g / ${n.gluc??0}g / ${n.lip??0}g`:'—'}</td><td data-label="Poids" class="py-3 pr-3 text-xs font-medium text-accentPurple">${n.weight!=null?n.weight+' kg':'—'}</td><td data-label="Sommeil" class="py-3 pr-3 text-xs text-slate-300">${n.sleep||'—'}</td><td data-label="Notes" class="py-3 pr-3 text-xs text-slate-400">${esc2(n.note)||'—'}</td><td data-label="" class="py-3 text-right"><button onclick="editDay('${n.date}')" class="${B2}">✎</button></td></tr>`}).join('')}
+/* ---------- aujourd’hui ---------- */
+function renderToday(){
+ let el=document.getElementById('today-card');const dashboard=document.getElementById('view-dashboard'),kpis=document.getElementById('dashboard-kpis');if(!el){el=document.createElement('section');el.id='today-card';el.className='bg-bgCard border border-borderSubtle rounded-2xl p-5'}dashboard.insertBefore(el,kpis.nextSibling);
+ const run=state.courses.find(c=>c.date===TODAY),g=gymFor(TODAY),n=state.nutrition.find(x=>x.date===TODAY)||(TODAY>=START&&TODAY<='2027-05-01'?ensureDay(TODAY):{date:TODAY,type:dayType(TODAY),obj:BASE+(ADJ[dayType(TODAY)]??0)}),gd=state.gymLog.some(e=>e.date===TODAY),late=state.courses.filter(c=>c.date<TODAY&&c.status!=='done'&&c.plannedKm).length;
+ const up=state.courses.filter(c=>c.date>TODAY&&c.status!=='done').slice(0,3);
+ const row=(ok,ic,t,s,b)=>`<div class="flex items-center gap-3 py-3 border-t border-borderSubtle first:border-0"><div class="w-8 h-8 rounded-full flex items-center justify-center text-sm flex-none ${ok?'bg-accentGreen text-[#0F121D] font-bold':'bg-[#23293F]'}">${ok?'✓':ic}</div><div class="flex-1 min-w-0"><p class="text-sm font-semibold text-slate-100 truncate">${t}</p><p class="text-xs text-slate-400 truncate">${s}</p></div>${b}</div>`;
+ const j=Math.round((Dt('2027-05-01')-Dt(TODAY))/864e5);
+ el.innerHTML=`<div class="flex flex-wrap items-center justify-between gap-2 mb-2"><div><h3 class="text-lg font-semibold">À faire aujourd’hui</h3><p class="text-xs text-slate-400 mt-0.5">${lg(TODAY)} · Semaine ${cur()} · ${n.type} · J-${j}</p></div><div class="flex gap-2"><button onclick="addMeal()" class="${B1}">+ Repas</button><button onclick="quickW()" class="${B2}">⚖️ Poids</button></div></div>
+ ${row(run?.status==='done','🏃',run?esc2(run.title):'Pas de sortie aujourd’hui',run?`${run.plannedKm} km · ${esc2(run.allure||'')}`:'Récupération',run&&run.status!=='done'?`<button onclick="editCourse(${run.id},true)" class="${BG}">Valider</button>`:`<button onclick="editCourse()" class="${B2}">+ Sortie</button>`)}
+ ${row(gd&&!SES,'🏋️',SES?`${esc2(SES.name)} en cours`:g?esc2(g.name):'Pas de salle aujourd’hui',SES?'Ta séance est sauvegardée.':g?g.exos.length+' exercices':'Tu peux quand même en lancer une',SES?`<button onclick="switchTab('salle');renderSalle()" class="${BG}">Reprendre</button>`:`<button onclick="startSes(${g?`'${g.id}'`:'null'})" class="${g&&!gd?BG:B2}">${g?'Démarrer':'Séance libre'}</button>`)}
+ ${row(n.kcal>0,'🍽️','Nutrition',`${n.kcal||0} / ${n.obj} kcal · P ${n.prot||0} · G ${n.gluc||0} · L ${n.lip||0}`,`<button onclick="editDay('${TODAY}')" class="${B2}">Modifier</button>`)}
+ ${row(n.weight!=null,'⚖️','Poids du jour',n.weight!=null?n.weight+' kg':'Pas encore saisi',`<button onclick="quickW()" class="${B2}">Saisir</button>`)}
+ ${late?`<p class="text-xs text-rose-300 pt-3 border-t border-borderSubtle">⚠️ ${late} sortie${late>1?'s':''} passée${late>1?'s':''} non validée${late>1?'s':''} : va dans Course pour les valider ou les modifier.</p>`:''}
+ ${up.length?`<p class="text-xs font-semibold text-slate-400 pt-3 border-t border-borderSubtle mb-1">À venir</p>`+up.map(c=>`<div onclick="editCourse(${c.id})" class="flex justify-between text-xs py-1 text-slate-300 cursor-pointer hover:text-white"><span>${lab(c.date)} · ${esc2(c.title)}</span><span class="text-slate-500">${c.plannedKm} km</span></div>`).join(''):''}`}
+/* ---------- KPI et graphiques (semaine en cours) ---------- */
+function updateKPIs(){
+ const w=cur(),cs=state.courses.filter(c=>wkOf(c.date)===w),done=cs.filter(c=>c.status==='done'),km=sumKm(done);
+ const upto=cs.filter(c=>c.date<=TODAY),pl=upto.reduce((a,c)=>a+(c.plannedKm||0),0)||cs.reduce((a,c)=>a+(c.plannedKm||0),0),wk=state.plan20Weeks[w-1]||pl||1;
+ const f1=(v,d=1)=>v.toFixed(d).replace('.',','),$=i=>document.getElementById(i);
+ const titleDate=lg(TODAY),year=Dt(TODAY).getFullYear(),countdown=Math.max(0,Math.round((Dt('2027-05-01')-Dt(TODAY))/864e5));
+ const weekLabel=wkOf(TODAY)<1?'Avant la semaine 1':`Semaine ${w} / 20`;
+ $('header-week').textContent=weekLabel;$('dashboard-week-pill').textContent=wkOf(TODAY)<1?'Avant S1':`Semaine ${w}`;
+ $('page-subtitle').innerHTML=`${titleDate.charAt(0).toUpperCase()+titleDate.slice(1)} ${year} · <span class="text-accentCyan font-medium">J-${countdown}</span> avant le semi-marathon (1er mai 2027 · Objectif &lt; 2h · ${esc2(state.targetPace||'5:41')}/km)${state.simulatedDate?' · Date simulée':''}`;
+ $('kpi-km-label').textContent=`KM Cumulés (S${w})`;
+ $('kpi-km').textContent=f1(km,2)+' km';$('kpi-km-pct').textContent=f1(km/(pl||1)*100)+'%';$('kpi-km-sub').textContent=`des ${f1(pl)} km prévus · ${done.length}/${upto.length||cs.length} sorties`;
+ const ws=state.nutrition.filter(n=>n.weight!=null).sort((a,b)=>a.date.localeCompare(b.date)),lw=ws.length?ws[ws.length-1].weight:state.startWeight,dw=lw-state.startWeight;
+ $('kpi-weight').textContent=f1(lw)+' kg';$('kpi-weight-delta').textContent=(dw>0?'+':'')+f1(dw)+' kg';$('profile-weight').textContent=f1(lw)+' kg';
+ const wn=weekNut(),ed=wn.filter(n=>n.kcal!=null),tot=ed.reduce((a,b)=>a+b.kcal,0),avg=ed.length?Math.round(tot/ed.length):0,weeklyTarget=wn.reduce((a,n)=>a+(+n.obj||0),0),rem=Math.max(0,weeklyTarget-tot),dl=Math.max(1,wn.length-ed.length),kp=Math.min(100,Math.round(tot/(weeklyTarget||1)*100)),pw=Math.min(100,Math.round(km/wk*100));
+ const dailyObj=Math.round(weeklyTarget/Math.max(1,wn.length));
+ $('kpi-kcal-label').textContent=`Kcal moyennes (${ed.length} j)`;$('kpi-kcal-avg').textContent=avg.toLocaleString('fr-FR')+' kcal';$('kpi-kcal-sub').textContent='Obj moy. '+dailyObj.toLocaleString('fr-FR')+' kcal';$('kpi-kcal-rem').textContent='Reste '+rem.toLocaleString('fr-FR')+' kcal';
+ $('nutrition-title').textContent=`Suivi Nutrition, Poids & Sommeil (Semaine ${w})`;
+ $('nutrition-targets').textContent=`Objectif hebdo : ${weeklyTarget.toLocaleString('fr-FR')} kcal · Cibles moyennes : ${PRO}g Prot / ${Math.round((dailyObj-4*PRO-9*LIP)/4)}g Gluc / ${LIP}g Lip`;
+ $('macro-subtitle').textContent=`Moyennes S${w} ou échéances clés vers le sub-2h`;$('btn-zone-macros').textContent=`Macros S${w}`;
+ $('profile-rem-daily').textContent=Math.round(rem/dl).toLocaleString('fr-FR');$('macro-center-kcal').textContent=avg.toLocaleString('fr-FR');
+ $('ring-s1').style.strokeDashoffset=477.5-477.5*pw/100;$('ring-kcal').style.strokeDashoffset=377-377*kp/100;$('profile-pct-s1').textContent=pw+'%';$('profile-week-label').textContent=`S${w} km`;$('profile-pct-kcal').textContent=kp+'% kcal';
+ $('kpi-countdown').textContent='J-'+countdown;
+ $('kpi-vma').textContent='VMA '+f1(state.vma)+' km/h';$('kpi-target-pace').textContent='Cible semi '+(state.targetPace||'5:41')+' /km';$('course-vma-lbl').textContent=f1(state.vma)+' km/h';
+ $('input-simulated-date').value=state.simulatedDate||'';
+ updatePaceControls()}
+function macroAvg(){const e=weekNut().filter(n=>n.prot!=null);const a=k=>e.length?Math.round(e.reduce((s,n)=>s+(n[k]||0),0)/e.length):0;return[a('prot'),a('gluc'),a('lip')]}
+function updateMacroBars(){const[p,g,l]=macroAvg(),wn=weekNut(),obj=Math.round(wn.reduce((a,n)=>a+n.obj,0)/Math.max(1,wn.length)),gt=Math.round((obj-4*PRO-9*LIP)/4);
+ const it=[['Protéines',p,PRO,'#2F75FF','text-blue-400'],['Glucides',g,gt,'#27C582','text-emerald-400'],['Lipides',l,LIP,'#7B61FF','text-purple-400']];
+ document.getElementById('macro-bars').innerHTML=it.map(i=>{const pc=Math.min(100,Math.round(i[1]/i[2]*100)),fl=Math.round(pc/10);let s='';for(let k=0;k<10;k++)s+=`<div class="seg-bar" style="${k<fl?'background-color:'+i[3]:''}"></div>`;return`<div><div class="flex justify-between text-xs mb-1.5"><span class="text-slate-300 font-medium">${i[0]} : <b>${i[1]} g</b> / ${i[2]} g</span><span class="font-bold ${i[4]}">${pc}%</span></div><div class="seg-bar-container">${s}</div></div>`}).join('')}
+function renderCharts(){
+ Chart.defaults.color='#94A3B8';Chart.defaults.font.family='Inter, sans-serif';const w=cur(),wn=weekNut();
+ const tip={backgroundColor:'#0F121D',borderColor:'#23293F',borderWidth:1,cornerRadius:10},sc=(f)=>({x:{grid:{display:false}},y:{grid:{color:'#23293F'},ticks:{callback:f}}});
+ if(mainChart)mainChart.destroy();const cm=document.getElementById('mainChart').getContext('2d');
+ if(mainChartMode==='kcal'){document.getElementById('main-chart-title').textContent=`Calories & Objectifs (Semaine ${w})`;document.getElementById('btn-chart-kcal').textContent=`Calories S${w}`;document.getElementById('main-chart-sub').textContent=`${lab(wn[0].date)} au ${lab(wn[wn.length-1].date)} · Consommé vs Objectif`;
+  mainChart=new Chart(cm,{type:'bar',data:{labels:wn.map(n=>n.day||lab(n.date)),datasets:[{label:'Consommé (kcal)',data:wn.map(n=>n.kcal||0),backgroundColor:'#2F75FF',borderRadius:{topLeft:6,topRight:6},barPercentage:.72,categoryPercentage:.5},{label:'Objectif (kcal)',data:wn.map(n=>n.obj),backgroundColor:'#3B4261',borderRadius:{topLeft:6,topRight:6},barPercentage:.72,categoryPercentage:.5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,usePointStyle:true}},tooltip:tip},scales:sc(v=>v+' kcal')}})}
+ else{document.getElementById('main-chart-title').textContent='Kilométrage sur 20 semaines';document.getElementById('main-chart-sub').textContent='Prévu (barres) et réalisé (bleu clair) · Semi à la S20';
+  const real=state.plan20Weeks.map((_,i)=>sumKm(state.courses.filter(c=>wkOf(c.date)===i+1&&c.status==='done')));
+  mainChart=new Chart(cm,{type:'bar',data:{labels:state.plan20Weeks.map((_,i)=>'S'+(i+1)),datasets:[{label:'Prévu (km)',data:state.plan20Weeks,backgroundColor:state.plan20Weeks.map((_,i)=>i+1===w?'#00D2FF':'#2F75FF'),borderRadius:5},{label:'Réalisé (km)',data:real,backgroundColor:'#27C582',borderRadius:5}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{boxWidth:10,usePointStyle:true}},tooltip:tip},scales:sc(v=>v+' km')}})}
+ if(lineChart)lineChart.destroy();const cl=document.getElementById('lineChart').getContext('2d'),gr=cl.createLinearGradient(0,0,0,240);gr.addColorStop(0,lineChartMode==='weight'?'rgba(123,97,255,.35)':'rgba(0,210,255,.35)');gr.addColorStop(1,'rgba(15,18,29,0)');
+ const pt={pointBorderColor:'#fff',pointBorderWidth:2,pointRadius:4,borderWidth:3,fill:true,tension:.35,backgroundColor:gr};
+ if(lineChartMode==='weight'){const wp=state.nutrition.filter(n=>n.weight!=null).sort((a,b)=>a.date.localeCompare(b.date));document.getElementById('line-chart-title').textContent='Évolution du poids (kg)';document.getElementById('line-chart-sub').textContent=wp.length?`${wp.length} pesées · du ${lab(wp[0].date)} au ${lab(wp[wp.length-1].date)}`:'Aucune pesée';
+  lineChart=new Chart(cl,{type:'line',data:{labels:wp.map(n=>lab(n.date).split(' ')[1]),datasets:[{label:'Poids (kg)',data:wp.map(n=>n.weight),borderColor:'#7B61FF',pointBackgroundColor:'#2F75FF',...pt}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:tip},scales:{x:{grid:{display:false}},y:{grid:{color:'#23293F'},suggestedMin:Math.min(98.5,...wp.map(n=>n.weight-.5)),suggestedMax:Math.max(101.5,...wp.map(n=>n.weight+.5))}}}})}
+ else{const cs=state.courses.filter(c=>wkOf(c.date)===w);document.getElementById('line-chart-title').textContent='Distances des sorties (km)';document.getElementById('line-chart-sub').textContent=`Sorties de la semaine ${w}`;
+  lineChart=new Chart(cl,{type:'line',data:{labels:cs.map(c=>c.date.slice(5)),datasets:[{label:'Distance (km)',data:cs.map(c=>c.km??c.plannedKm),borderColor:'#00D2FF',pointBackgroundColor:'#27C582',...pt}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:tip},scales:sc(v=>v+' km')}})}
+ if(macroChart)macroChart.destroy();const[p,g,l]=macroAvg();macroChart=new Chart(document.getElementById('macroChart').getContext('2d'),{type:'doughnut',data:{labels:[`Protéines (${p}g)`,`Glucides (${g}g)`,`Lipides (${l}g)`],datasets:[{data:[p||1,g||1,l||1],backgroundColor:['#2F75FF','#27C582','#7B61FF'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,cutout:'72%',plugins:{legend:{display:false}}}})}
+function updatePaceControls(){
+ const v=state.vma||10,meters=state.cooperMeters||Math.round(v*100),target=state.targetPace||'5:41';
+ const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+ const v100=fmt(Math.round(3600/v)),t85=fmt(Math.round(3600/(v*.85))),ef=`${fmt(Math.round(3600/(v*.72)))}-${fmt(Math.round(3600/(v*.65)))}`;
+ document.getElementById('input-cooper').value=meters;
+ document.getElementById('input-target-pace').value=target;
+ document.getElementById('calc-v100').textContent=v100+' /km';
+ document.getElementById('calc-t85').textContent=t85+' /km';
+ document.getElementById('calc-ef').textContent=ef;
+ document.getElementById('course-paces-lbl').textContent=`EF ${ef} · T85 ${t85} · V100 ${v100} /km`;
+}
+function recalcVMA(e){
+ e.preventDefault();
+ const meters=Number(document.getElementById('input-cooper').value),target=document.getElementById('input-target-pace').value.trim();
+ if(!Number.isFinite(meters)||meters<600||meters>2200||meters%10!==0){showToast('Entre une distance Demi-Cooper de 600 à 2 200 m, par pas de 10 m.');return}
+ if(!/^\d{1,2}:[0-5]\d$/.test(target)){showToast('Saisis l’allure cible au format minutes:secondes, par exemple 5:41.');return}
+ state.cooperMeters=meters;state.vma=meters/100;state.targetPace=target;
+ commit(`VMA mise à jour : ${state.vma.toFixed(1).replace('.',',')} km/h`);
+}
+function setSimulatedDate(value){
+ if(value&&(!/^\d{4}-\d{2}-\d{2}$/.test(value)||iso2(Dt(value))!==value)){showToast('Date invalide.');document.getElementById('input-simulated-date').value=state.simulatedDate||'';return}
+ state.simulatedDate=value||null;
+ TODAY=state.simulatedDate||iso2(new Date());
+ commit(state.simulatedDate?'Date simulée mise à jour.':'Date réelle rétablie.');
+}
+function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable();renderNutritionTable();renderSalle();renderJalons();updateMacroBars();renderToday();if(window.lucide)lucide.createIcons()}
+</script>
+
+</body>
+</html>

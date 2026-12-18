@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+node_modules/
+.supabase/
+*.xlsx
+*.xls
+*.csv
+*.log
