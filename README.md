@@ -12,16 +12,16 @@ Application Hybrid de suivi pour la préparation du semi-marathon. Le point d'en
 
 ## Base de données
 
-Le schéma PostgreSQL via Supabase comprend les tables métier ainsi qu'une sauvegarde JSON privée de l'état complet de l'application. Les politiques RLS limitent chaque utilisateur à ses propres données.
-
-Migrations : `supabase/migrations/202612180001_runfuel_schema.sql` et `supabase/migrations/202612180002_hybrid_app_state.sql`.
+Hybrid sauvegarde l'état complet de l'application dans une seule ligne privée par utilisateur, dans la table `user_app_state`. Le fichier `supabase-setup.sql`, à côté de `index.html`, crée cette table et sa protection RLS. Il suffit de l'exécuter une fois dans SQL Editor de Supabase.
 
 Pour activer la synchronisation :
 
-1. Créer un projet Supabase, puis exécuter les deux migrations dans l'ordre depuis le SQL Editor (ou déployer le dossier `supabase/migrations` avec la CLI Supabase).
-2. Dans Authentication → URL Configuration, autoriser l'URL de l'application GitHub Pages comme site et redirect URL.
-3. Renseigner l'URL du projet et sa clé publique dans `supabase-config.js`.
-4. Publier le dépôt, ouvrir Réglages → Sauvegarde Supabase et demander le lien de connexion par e-mail.
+1. Ouvrir SQL Editor dans le projet Supabase et exécuter le contenu de `supabase-setup.sql`.
+2. Dans Authentication → URL Configuration, autoriser `https://arthursongwa.github.io/Hybrid/`.
+3. Publier les fichiers du dépôt sur GitHub Pages, puis ouvrir le site sur téléphone ou PC.
+4. Dans Réglages → Sauvegarde Supabase, demander le lien de connexion par e-mail. Utiliser le même compte sur tes appareils.
+
+La migration historique `supabase/migrations/202612180001_runfuel_schema.sql` n'est pas nécessaire pour cette version simplifiée.
 
 Ne pas partager les données de suivi personnelles avec un projet public non maîtrisé.
 
