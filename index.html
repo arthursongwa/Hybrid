@@ -1739,6 +1739,7 @@ function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable
             setStatus('Entre ton code personnel pour accéder à tes données.');
             if (hadSession && !signingOut) {
                 localStorage.removeItem('arthur_sub2h_v5');
+                localStorage.removeItem('arthur_sub2h_v4');
                 window.location.reload();
             }
         }
@@ -1815,6 +1816,7 @@ function refreshAll(){ensureWeek();updateKPIs();renderCharts();renderCourseTable
             const { error } = await client.auth.signOut();
             if (error) throw error;
             localStorage.removeItem('arthur_sub2h_v5');
+            localStorage.removeItem('arthur_sub2h_v4');
             window.location.reload();
         } catch (error) {
             signingOut = false;
